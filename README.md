@@ -4,9 +4,29 @@
 
 | 샘플 | 내용 |
 |---|---|
-| [lumiZip](lumiZip/docs/lumizip.md) | 압축 프로그램. ZIP, 7Z, TAR, ISO 등을 만들고 ALZ, EGG, RAR 등을 풉니다. [사용 설명서](lumiZip/docs/manual.md) · [내려받기](https://github.com/civilian7/lumiStudio-samples/releases) |
+| [lumiZip](#lumizip) | 압축 프로그램. ZIP, 7Z, TAR, ISO 등을 만들고 ALZ, EGG, RAR 등을 풉니다. |
 
-## lumiZip과 반디집의 속도
+## lumiZip
+
+Windows 10 이상(64비트)에서 쓰는 무료 압축 프로그램입니다.
+
+[내려받기](https://github.com/civilian7/lumiStudio-samples/releases/latest) · [사용 설명서](lumiZip/docs/manual.md) · [개발 문서](lumiZip/docs/lumizip.md)
+
+![lumiZip 첫 화면](lumiZip/docs/images/start.png)
+
+- **첫 화면**: 카드, 위치와 목록, 탐색기 중에서 고릅니다. 최근에 연 파일은 여기서 바로 열거나 풉니다.
+- **미리 보기**: 그림, 소스 코드, CSV와 엑셀 표, 압축 파일 속 압축 파일을 풀지 않고 봅니다.
+- **탐색기 메뉴**: 고른 파일에 맞는 메뉴가 나옵니다. 여러 파일도 한 번에 풀거나 압축합니다.
+- **폴더 보관**: 폴더를 ZIP 하나로 모읍니다. 다시 보관할 때는 바뀐 파일만 넣습니다.
+- **암호와 복구**: AES-256으로 암호를 걸고 손상된 ZIP을 복구합니다.
+- **업데이트**: 새 버전이 나오면 제목 막대에 표시합니다. 누르면 바뀐 내용을 보고 설치할 수 있습니다.
+- **명령줄**: 창에서 하는 압축과 풀기를 명령으로도 실행합니다.
+
+![압축 파일을 연 화면](lumiZip/docs/images/main.png)
+
+릴리스 페이지의 `LumiZip-setup-버전.exe`는 설치 파일입니다. 설치하지 않고 쓰려면 `LumiZip-버전.zip`을 받아 원하는 폴더에 풉니다. 아직 코드 서명을 하지 않아 처음 실행할 때 Windows가 경고할 수 있습니다.
+
+### 반디집과의 속도 비교
 
 ZIP(Deflate, 기본 압축 수준)으로 압축하고 푸는 데 걸린 시간입니다. 단위는 초이고 굵은 글씨가 더 빠른 쪽입니다.
 
@@ -33,7 +53,7 @@ ZIP(Deflate, 기본 압축 수준)으로 압축하고 푸는 데 걸린 시간�
 
 ## 빌드
 
-lumiStudio를 `lumi`라는 이름으로 이 저장소와 같은 폴더에 받아 빌드한 뒤 실행합니다.
+샘플을 직접 빌드하려면 먼저 lumiStudio를 `lumi`라는 이름으로 이 저장소와 같은 폴더에 받아 빌드합니다. 그다음 두 저장소가 있는 폴더에서 실행합니다.
 
 ```
 lumi\bin\lumi.exe build lumiStudio-samples\lumiZip
