@@ -1,2 +1,5 @@
 * text=auto
 *.ico binary
+lumiZip/tests/data/alzip/*.* binary
+lumiZip/tests/data/alzip/*.md text
+lumiZip/tests/data/alzip/*.json text
