@@ -4,7 +4,7 @@
 
 | 샘플 | 내용 |
 |---|---|
-| [lumiZip](lumiZip/docs/lumizip.md) | 압축 프로그램. ZIP, 7Z, TAR, ISO 등을 만들고 ALZ, EGG, RAR 등을 풉니다 |
+| [lumiZip](lumiZip/docs/lumizip.md) | 압축 프로그램. ZIP, 7Z, TAR, ISO 등을 만들고 ALZ, EGG, RAR 등을 풉니다. [사용 설명서](lumiZip/docs/manual.md) · [내려받기](https://github.com/civilian7/lumiStudio-samples/releases) |
 
 ## 빌드
 
