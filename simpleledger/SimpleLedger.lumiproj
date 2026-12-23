@@ -1,0 +1,40 @@
+{
+	"paths": [
+		"src",
+		"src/engine"
+	],
+	"configurations": {
+		"Debug": {
+			"defines": [
+				"DEBUG"
+			],
+			"optimization": 0,
+			"optimize": false,
+			"debugInfo": true,
+			"assertions": true
+		},
+		"Release": {
+			"defines": [
+				"RELEASE"
+			],
+			"optimization": 2,
+			"optimize": true,
+			"debugInfo": true,
+			"assertions": false
+		}
+	},
+	"configuration": "Release",
+	"main": "src/SimpleLedger.fpr",
+	"title": "SimpleLedger",
+	"versionInfo": {
+		"version": "0.1.0"
+	},
+	"resources": [
+		{
+			"file": "src/engine/industries.txt",
+			"name": "INDUSTRIES",
+			"type": "RCDATA"
+		}
+	],
+	"outputDir": "bin"
+}

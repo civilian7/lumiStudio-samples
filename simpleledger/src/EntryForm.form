@@ -1,0 +1,163 @@
+format 1
+
+form EntryWindow: TEntryWindow {
+  Width = 560
+  Height = 334
+  Caption = "거래 입력"
+  BorderStyle = bsDialog
+  StartPosition = spScreenCenter
+  DayPickerLabel: TLabel {
+    Bounds = (16, 25, 34, 15)
+    Caption = "일자"
+  }
+  DayPicker: TDateTimePicker {
+    Bounds = (112, 20, 156, 24)
+    WeekOptions = {
+      SundayColor = 255
+      UseKoreanHolidays = true
+    }
+    ShowSpinButtons = false
+    OnChange = TaxChange
+  }
+  KindComboLabel: TLabel {
+    Bounds = (288, 25, 34, 15)
+    Caption = "구분"
+  }
+  KindCombo: TComboBox {
+    Bounds = (384, 20, 156, 24)
+    TabOrder = 1
+    OnChange = KindChange
+  }
+  AccountComboLabel: TLabel {
+    Bounds = (16, 57, 58, 15)
+    Caption = "계정과목"
+  }
+  AccountCombo: TComboBox {
+    Bounds = (112, 52, 156, 24)
+    TabOrder = 2
+    DropDownItemHeight = 28
+    OnChange = AccountChange
+  }
+  PartnerComboLabel: TLabel {
+    Bounds = (288, 57, 46, 15)
+    Caption = "거래처"
+  }
+  PartnerCombo: TComboBox {
+    Bounds = (384, 52, 156, 24)
+    TabOrder = 3
+    Style = cbsDropDown
+    DropDownItemHeight = 28
+  }
+  DescriptionEditLabel: TLabel {
+    Bounds = (16, 89, 58, 15)
+    Caption = "거래내용"
+  }
+  DescriptionEdit: TEdit {
+    Bounds = (112, 84, 428, 24)
+    TabOrder = 4
+  }
+  AmountGroup: TLabel {
+    Bounds = (16, 126, 75, 15)
+    Font = {
+      Style = [fsBold]
+    }
+    Caption = "금액과 증빙"
+  }
+  EvidenceComboLabel: TLabel {
+    Bounds = (16, 155, 34, 15)
+    Caption = "증빙"
+  }
+  EvidenceCombo: TComboBox {
+    Bounds = (112, 150, 156, 24)
+    TabOrder = 5
+    OnChange = EvidenceChange
+  }
+  PaymentComboLabel: TLabel {
+    Bounds = (288, 155, 34, 15)
+    Caption = "결제"
+  }
+  PaymentCombo: TComboBox {
+    Bounds = (384, 150, 156, 24)
+    TabOrder = 6
+  }
+  TotalEditLabel: TLabel {
+    Bounds = (16, 187, 58, 15)
+    Caption = "합계금액"
+  }
+  TotalEdit: TEdit {
+    Bounds = (112, 182, 156, 24)
+    TabOrder = 7
+    Alignment = taRightJustify
+    OnExit = AmountExit
+    OnChange = TotalChange
+  }
+  SalesCountEditLabel: TLabel {
+    Bounds = (288, 187, 86, 15)
+    Caption = "1일 합계 건수"
+  }
+  SalesCountEdit: TEdit {
+    Bounds = (384, 182, 156, 24)
+    TabOrder = 8
+    NumbersOnly = true
+    Alignment = taRightJustify
+  }
+  AmountEditLabel: TLabel {
+    Bounds = (16, 219, 34, 15)
+    Caption = "금액"
+  }
+  AmountEdit: TEdit {
+    Bounds = (112, 214, 156, 24)
+    TabOrder = 9
+    Alignment = taRightJustify
+    OnExit = AmountExit
+    OnChange = AmountChange
+  }
+  VatEditLabel: TLabel {
+    Bounds = (288, 219, 46, 15)
+    Caption = "부가세"
+  }
+  VatEdit: TEdit {
+    Bounds = (384, 214, 156, 24)
+    TabOrder = 10
+    Alignment = taRightJustify
+    OnExit = AmountExit
+    OnChange = VatChange
+  }
+  MemoEditLabel: TLabel {
+    Bounds = (16, 251, 34, 15)
+    Caption = "비고"
+  }
+  MemoEdit: TEdit {
+    Bounds = (112, 246, 428, 24)
+    TabOrder = 11
+  }
+  Footer: TPanel {
+    Height = 52
+    TabOrder = 12
+    Align = alBottom
+    BorderEdges = [beTop]
+    NextButton: TButton {
+      Bounds = (20, 12, 129, 28)
+      Caption = "저장하고 계속(&N)"
+      OnClick = NextClick
+    }
+    FilesButton: TButton {
+      Bounds = (157, 12, 128, 28)
+      Caption = "첨부 파일(&F)..."
+      OnClick = FilesClick
+    }
+    OkButton: TButton {
+      Bounds = (340, 12, 96, 28)
+      Caption = "확인"
+      Default = true
+      Variant = bvPrimary
+      OnClick = OkClick
+    }
+    CancelButton: TButton {
+      Bounds = (444, 12, 96, 28)
+      Cancel = true
+      Caption = "취소"
+      ModalResult = 2
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+	"main": "EngineTest.fpr",
+	"paths": ["../src/engine"],
+	"resources": [
+		{ "file": "../src/engine/industries.txt", "name": "INDUSTRIES", "type": "RCDATA" }
+	],
+	"outputDir": "../out/tests"
+}

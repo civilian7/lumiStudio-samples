@@ -1,0 +1,162 @@
+format 1
+
+form YearWindow: TYearWindow {
+  Width = 560
+  Height = 524
+  Caption = "재고와 세무조정"
+  BorderStyle = bsDialog
+  StartPosition = spScreenCenter
+  PriorGroup: TLabel {
+    Bounds = (16, 22, 58, 15)
+    Font = {
+      Style = [fsBold]
+    }
+    Caption = "직전연도"
+  }
+  PriorEditLabel: TLabel {
+    Bounds = (16, 51, 58, 15)
+    Caption = "수입금액"
+  }
+  PriorEdit: TEdit {
+    Bounds = (112, 46, 156, 24)
+    Alignment = taRightJustify
+    OnExit = AmountExit
+  }
+  StockGroup: TLabel {
+    Bounds = (16, 88, 34, 15)
+    Font = {
+      Style = [fsBold]
+    }
+    Caption = "재고"
+  }
+  GoodsOpeningEditLabel: TLabel {
+    Bounds = (16, 117, 89, 15)
+    Caption = "기초 상품·제품"
+  }
+  GoodsOpeningEdit: TEdit {
+    Bounds = (112, 112, 156, 24)
+    TabOrder = 1
+    Alignment = taRightJustify
+    OnExit = AmountExit
+  }
+  GoodsClosingEditLabel: TLabel {
+    Bounds = (288, 117, 89, 15)
+    Caption = "기말 상품·제품"
+  }
+  GoodsClosingEdit: TEdit {
+    Bounds = (384, 112, 156, 24)
+    TabOrder = 2
+    Alignment = taRightJustify
+    OnExit = AmountExit
+  }
+  MaterialOpeningEditLabel: TLabel {
+    Bounds = (16, 149, 75, 15)
+    Caption = "기초 원재료"
+  }
+  MaterialOpeningEdit: TEdit {
+    Bounds = (112, 144, 156, 24)
+    TabOrder = 3
+    Alignment = taRightJustify
+    OnExit = AmountExit
+  }
+  MaterialClosingEditLabel: TLabel {
+    Bounds = (288, 149, 75, 15)
+    Caption = "기말 원재료"
+  }
+  MaterialClosingEdit: TEdit {
+    Bounds = (384, 144, 156, 24)
+    TabOrder = 4
+    Alignment = taRightJustify
+    OnExit = AmountExit
+  }
+  AdjustmentGroup: TLabel {
+    Bounds = (16, 186, 58, 15)
+    Font = {
+      Style = [fsBold]
+    }
+    Caption = "세무조정"
+  }
+  KindComboLabel: TLabel {
+    Bounds = (16, 215, 34, 15)
+    Caption = "구분"
+  }
+  KindCombo: TComboBox {
+    Bounds = (112, 210, 428, 24)
+    TabOrder = 5
+    OnChange = KindChange
+  }
+  ReasonComboLabel: TLabel {
+    Bounds = (16, 247, 34, 15)
+    Caption = "사유"
+  }
+  ReasonCombo: TComboBox {
+    Bounds = (112, 242, 428, 24)
+    TabOrder = 6
+    Style = cbsDropDown
+  }
+  AmountEditLabel: TLabel {
+    Bounds = (16, 279, 63, 15)
+    Caption = "조정 금액"
+  }
+  AmountEdit: TEdit {
+    Bounds = (112, 274, 216, 24)
+    TabOrder = 7
+    Alignment = taRightJustify
+    OnExit = AmountExit
+  }
+  AddButton: TButton {
+    Bounds = (340, 272, 96, 28)
+    TabOrder = 8
+    Caption = "추가(&A)"
+    OnClick = AddClick
+  }
+  DeleteButton: TButton {
+    Bounds = (444, 272, 96, 28)
+    TabOrder = 9
+    Caption = "삭제(&D)"
+    OnClick = DeleteClick
+  }
+  AdjustmentListFrame: TPanel {
+    Bounds = (20, 310, 520, 150)
+    TabOrder = 10
+    BorderEdges = [beTop, beBottom, beLeft, beRight]
+    AdjustmentList: TListView {
+      Bounds = (1, 1, 518, 148)
+      Columns = [
+        {
+          Caption = "구분"
+          Width = 200
+        }
+        {
+          Caption = "사유"
+          Width = 196
+        }
+        {
+          Alignment = taRightJustify
+          Caption = "금액"
+          Width = 120
+        }
+      ]
+      OnSelect = AdjustmentSelect
+    }
+  }
+  Footer: TPanel {
+    Height = 52
+    TabOrder = 11
+    Align = alBottom
+    BorderEdges = [beTop]
+    OkButton: TButton {
+      Bounds = (340, 12, 96, 28)
+      Caption = "확인"
+      Default = true
+      Variant = bvPrimary
+      OnClick = OkClick
+    }
+    CancelButton: TButton {
+      Bounds = (444, 12, 96, 28)
+      Cancel = true
+      Caption = "취소"
+      ModalResult = 2
+    }
+  }
+}

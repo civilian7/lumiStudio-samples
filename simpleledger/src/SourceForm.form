@@ -1,0 +1,81 @@
+format 1
+
+form SourceWindow: TSourceWindow {
+  Width = 560
+  Caption = "결제수단"
+  BorderStyle = bsDialog
+  StartPosition = spScreenCenter
+  SourceGrid: TGrid {
+    Bounds = (16, 16, 420, 200)
+    BorderEdges = [beTop, beBottom, beLeft, beRight]
+    Options = [goReadOnly, goColResize, goGridLines]
+    SelectionMode = smRow
+    OnSelectionChanged = SelectionChanged
+  }
+  NewButton: TButton {
+    Bounds = (448, 16, 96, 28)
+    Caption = "추가(&N)"
+    OnClick = NewClick
+  }
+  DeleteButton: TButton {
+    Bounds = (448, 52, 96, 28)
+    Caption = "삭제(&D)"
+    OnClick = DeleteClick
+  }
+  NameEditLabel: TLabel {
+    Bounds = (16, 237, 34, 15)
+    Caption = "이름"
+  }
+  NameEdit: TEdit {
+    Bounds = (112, 232, 432, 24)
+    TabOrder = 3
+  }
+  KindComboLabel: TLabel {
+    Bounds = (16, 269, 34, 15)
+    Caption = "종류"
+  }
+  KindCombo: TComboBox {
+    Bounds = (112, 264, 156, 24)
+    TabOrder = 4
+  }
+  IssuerEditLabel: TLabel {
+    Bounds = (288, 269, 73, 15)
+    Caption = "카드사·은행"
+  }
+  IssuerEdit: TEdit {
+    Bounds = (388, 264, 156, 24)
+    TabOrder = 5
+  }
+  TailEditLabel: TLabel {
+    Bounds = (16, 301, 86, 15)
+    Caption = "번호 끝 4자리"
+  }
+  TailEdit: TEdit {
+    Bounds = (112, 296, 156, 24)
+    TabOrder = 6
+  }
+  PersonalCheck: TCheckBox {
+    Bounds = (288, 298, 256, 20)
+    TabOrder = 7
+    Caption = "개인용"
+  }
+  Footer: TPanel {
+    Height = 52
+    TabOrder = 8
+    Align = alBottom
+    BorderEdges = [beTop]
+    SaveButton: TButton {
+      Bounds = (344, 12, 96, 28)
+      Caption = "저장(&S)"
+      Default = true
+      Variant = bvPrimary
+      OnClick = SaveClick
+    }
+    CancelButton: TButton {
+      Bounds = (448, 12, 96, 28)
+      Cancel = true
+      Caption = "닫기"
+      ModalResult = 2
+    }
+  }
+}

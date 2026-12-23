@@ -1,0 +1,51 @@
+format 1
+
+form PeriodWindow: TPeriodWindow {
+  Width = 400
+  Height = 164
+  Caption = "기간 지정"
+  BorderStyle = bsDialog
+  StartPosition = spScreenCenter
+  FirstPickerLabel: TLabel {
+    Bounds = (16, 25, 34, 15)
+    Caption = "시작"
+  }
+  FirstPicker: TDateTimePicker {
+    Bounds = (112, 20, 268, 24)
+    WeekOptions = {
+      SundayColor = 255
+      UseKoreanHolidays = true
+    }
+    ShowSpinButtons = false
+  }
+  LastPickerLabel: TLabel {
+    Bounds = (16, 57, 22, 15)
+    Caption = "끝"
+  }
+  LastPicker: TDateTimePicker {
+    Bounds = (112, 52, 268, 24)
+    WeekOptions = {
+      SundayColor = 255
+      UseKoreanHolidays = true
+    }
+    ShowSpinButtons = false
+  }
+  Footer: TPanel {
+    Height = 52
+    Align = alBottom
+    BorderEdges = [beTop]
+    OkButton: TButton {
+      Bounds = (180, 12, 96, 28)
+      Caption = "확인"
+      Default = true
+      Variant = bvPrimary
+      OnClick = OkClick
+    }
+    CancelButton: TButton {
+      Bounds = (284, 12, 96, 28)
+      Cancel = true
+      Caption = "취소"
+      ModalResult = 2
+    }
+  }
+}

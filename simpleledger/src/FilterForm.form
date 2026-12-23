@@ -1,0 +1,93 @@
+format 1
+
+form FilterWindow: TFilterWindow {
+  Width = 560
+  Height = 258
+  Caption = "거래 찾기 조건"
+  BorderStyle = bsDialog
+  StartPosition = spScreenCenter
+  KindComboLabel: TLabel {
+    Bounds = (16, 25, 34, 15)
+    Caption = "구분"
+  }
+  KindCombo: TComboBox {
+    Bounds = (112, 20, 156, 24)
+    OnChange = KindChange
+  }
+  AccountComboLabel: TLabel {
+    Bounds = (288, 25, 58, 15)
+    Caption = "계정과목"
+  }
+  AccountCombo: TComboBox {
+    Bounds = (384, 20, 156, 24)
+    DropDownItemHeight = 28
+  }
+  EvidenceComboLabel: TLabel {
+    Bounds = (16, 57, 34, 15)
+    Caption = "증빙"
+  }
+  EvidenceCombo: TComboBox {
+    Bounds = (112, 52, 156, 24)
+  }
+  PaymentComboLabel: TLabel {
+    Bounds = (288, 57, 34, 15)
+    Caption = "결제"
+  }
+  PaymentCombo: TComboBox {
+    Bounds = (384, 52, 156, 24)
+  }
+  PartnerComboLabel: TLabel {
+    Bounds = (16, 89, 46, 15)
+    Caption = "거래처"
+  }
+  PartnerCombo: TComboBox {
+    Bounds = (112, 84, 428, 24)
+    Style = cbsDropDown
+    DropDownItemHeight = 28
+  }
+  LowEditLabel: TLabel {
+    Bounds = (16, 121, 63, 15)
+    Caption = "금액 이상"
+  }
+  LowEdit: TEdit {
+    Bounds = (112, 116, 156, 24)
+    Alignment = taRightJustify
+    OnExit = AmountExit
+  }
+  HighEditLabel: TLabel {
+    Bounds = (288, 121, 63, 15)
+    Caption = "금액 이하"
+  }
+  HighEdit: TEdit {
+    Bounds = (384, 116, 156, 24)
+    Alignment = taRightJustify
+    OnExit = AmountExit
+  }
+  NoFileCheck: TCheckBox {
+    Bounds = (112, 150, 240, 20)
+    Caption = "첨부 파일이 없는 거래만"
+  }
+  Footer: TPanel {
+    Height = 52
+    Align = alBottom
+    BorderEdges = [beTop]
+    ClearButton: TButton {
+      Bounds = (20, 12, 112, 28)
+      Caption = "모두 지우기"
+      OnClick = ClearClick
+    }
+    OkButton: TButton {
+      Bounds = (340, 12, 96, 28)
+      Caption = "확인"
+      Default = true
+      Variant = bvPrimary
+      OnClick = OkClick
+    }
+    CancelButton: TButton {
+      Bounds = (444, 12, 96, 28)
+      Cancel = true
+      Caption = "취소"
+      ModalResult = 2
+    }
+  }
+}

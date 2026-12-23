@@ -1,0 +1,13 @@
+format 1
+
+form PictureWindow: TPictureWindow {
+  Width = 1100
+  Height = 720
+  Caption = "첨부 파일"
+  StartPosition = spScreenCenter
+  Picture: TImageBox {
+    Align = alClient
+    ShowZoomBar = true
+    ReadOnly = true
+  }
+}

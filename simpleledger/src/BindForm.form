@@ -1,0 +1,78 @@
+format 1
+
+form BindWindow: TBindWindow {
+  Width = 560
+  Height = 508
+  Caption = "장부 묶음 출력"
+  BorderStyle = bsDialog
+  StartPosition = spScreenCenter
+  PeriodComboLabel: TLabel {
+    Bounds = (16, 25, 34, 15)
+    Caption = "기간"
+  }
+  PeriodCombo: TComboBox {
+    Bounds = (112, 20, 156, 24)
+  }
+  DirectionComboLabel: TLabel {
+    Bounds = (288, 25, 63, 15)
+    Caption = "용지 방향"
+  }
+  DirectionCombo: TComboBox {
+    Bounds = (384, 20, 156, 24)
+  }
+  SheetGroup: TCheckGroup {
+    Bounds = (16, 56, 524, 268)
+    Caption = "넣을 장부와 표"
+    Columns = 2
+  }
+  CoverCheck: TCheckBox {
+    Bounds = (16, 340, 80, 20)
+    Caption = "표지"
+    OnClick = CoverCheckClick
+  }
+  TitleEdit: TEdit {
+    Bounds = (112, 338, 428, 24)
+  }
+  SignCheck: TCheckBox {
+    Bounds = (16, 372, 80, 20)
+    Caption = "결재란"
+    OnClick = SignCheckClick
+  }
+  SignersEdit: TEdit {
+    Bounds = (112, 370, 428, 24)
+  }
+  NumberComboLabel: TLabel {
+    Bounds = (16, 407, 51, 15)
+    Caption = "쪽 번호"
+  }
+  NumberCombo: TComboBox {
+    Bounds = (112, 402, 156, 24)
+  }
+  Footer: TPanel {
+    Height = 52
+    Align = alBottom
+    BorderEdges = [beTop]
+    PreviewButton: TButton {
+      Bounds = (20, 12, 133, 28)
+      Caption = "미리보기와 인쇄..."
+      Variant = bvPrimary
+      OnClick = PreviewClick
+    }
+    PdfButton: TButton {
+      Bounds = (158, 12, 112, 28)
+      Caption = "PDF로 저장..."
+      OnClick = PdfClick
+    }
+    ExcelButton: TButton {
+      Bounds = (278, 12, 112, 28)
+      Caption = "엑셀로 저장..."
+      OnClick = ExcelClick
+    }
+    CloseButton: TButton {
+      Bounds = (444, 12, 96, 28)
+      Cancel = true
+      Caption = "닫기"
+      ModalResult = 2
+    }
+  }
+}

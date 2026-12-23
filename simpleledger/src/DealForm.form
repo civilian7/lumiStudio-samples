@@ -1,0 +1,111 @@
+format 1
+
+form DealWindow: TDealWindow {
+  Width = 560
+  Height = 270
+  Caption = "자산 처분"
+  BorderStyle = bsDialog
+  StartPosition = spScreenCenter
+  DayPickerLabel: TLabel {
+    Bounds = (16, 25, 34, 15)
+    Caption = "일자"
+  }
+  DayPicker: TDateTimePicker {
+    Bounds = (112, 20, 156, 24)
+    WeekOptions = {
+      SundayColor = 255
+      UseKoreanHolidays = true
+    }
+    ShowSpinButtons = false
+  }
+  PartnerComboLabel: TLabel {
+    Bounds = (288, 25, 46, 15)
+    Caption = "거래처"
+  }
+  PartnerCombo: TComboBox {
+    Bounds = (384, 20, 156, 24)
+    TabOrder = 1
+    Style = cbsDropDown
+    DropDownItemHeight = 28
+  }
+  DescriptionEditLabel: TLabel {
+    Bounds = (16, 57, 34, 15)
+    Caption = "내용"
+  }
+  DescriptionEdit: TEdit {
+    Bounds = (112, 52, 428, 24)
+    TabOrder = 2
+  }
+  AmountGroup: TLabel {
+    Bounds = (16, 94, 75, 15)
+    Font = {
+      Style = [fsBold]
+    }
+    Caption = "금액과 증빙"
+  }
+  EvidenceComboLabel: TLabel {
+    Bounds = (16, 123, 34, 15)
+    Caption = "증빙"
+  }
+  EvidenceCombo: TComboBox {
+    Bounds = (112, 118, 156, 24)
+    TabOrder = 3
+    OnChange = AmountChange
+  }
+  PaymentComboLabel: TLabel {
+    Bounds = (288, 123, 34, 15)
+    Caption = "결제"
+  }
+  PaymentCombo: TComboBox {
+    Bounds = (384, 118, 156, 24)
+    TabOrder = 4
+  }
+  AmountEditLabel: TLabel {
+    Bounds = (16, 155, 34, 15)
+    Caption = "금액"
+  }
+  AmountEdit: TEdit {
+    Bounds = (112, 150, 156, 24)
+    TabOrder = 5
+    Alignment = taRightJustify
+    OnExit = AmountExit
+    OnChange = AmountChange
+  }
+  VatEditLabel: TLabel {
+    Bounds = (288, 155, 46, 15)
+    Caption = "부가세"
+  }
+  VatEdit: TEdit {
+    Bounds = (384, 150, 156, 24)
+    TabOrder = 6
+    Alignment = taRightJustify
+    OnExit = AmountExit
+  }
+  MemoEditLabel: TLabel {
+    Bounds = (16, 187, 34, 15)
+    Caption = "비고"
+  }
+  MemoEdit: TEdit {
+    Bounds = (112, 182, 428, 24)
+    TabOrder = 7
+  }
+  Footer: TPanel {
+    Height = 52
+    TabOrder = 8
+    Align = alBottom
+    BorderEdges = [beTop]
+    OkButton: TButton {
+      Bounds = (340, 12, 96, 28)
+      Caption = "확인"
+      Default = true
+      Variant = bvPrimary
+      OnClick = OkClick
+    }
+    CancelButton: TButton {
+      Bounds = (444, 12, 96, 28)
+      Cancel = true
+      Caption = "취소"
+      ModalResult = 2
+    }
+  }
+}

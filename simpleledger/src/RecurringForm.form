@@ -1,0 +1,80 @@
+format 1
+
+form RecurringWindow: TRecurringWindow {
+  Width = 760
+  Height = 580
+  Caption = "반복 거래"
+  BorderStyle = bsDialog
+  StartPosition = spScreenCenter
+  DueTitle: TLabel {
+    Bounds = (16, 16, 75, 15)
+    Font = {
+      Style = [fsBold]
+    }
+    Caption = "등록할 거래"
+  }
+  DueGrid: TGrid {
+    Bounds = (16, 38, 612, 200)
+    BorderEdges = [beTop, beBottom, beLeft, beRight]
+    Options = [goReadOnly, goColResize, goMultiSelect, goGridLines]
+    SelectionMode = smRow
+    OnDblClick = CorrectClick
+    OnSelectionChanged = SelectionChanged
+  }
+  PostButton: TButton {
+    Bounds = (640, 38, 104, 28)
+    Caption = "등록(&P)"
+    OnClick = PostClick
+  }
+  CorrectButton: TButton {
+    Bounds = (640, 74, 104, 28)
+    Caption = "고쳐서 등록"
+    OnClick = CorrectClick
+  }
+  SkipButton: TButton {
+    Bounds = (640, 110, 104, 28)
+    Caption = "건너뛰기(&S)"
+    OnClick = SkipClick
+  }
+  ListTitle: TLabel {
+    Bounds = (16, 254, 91, 15)
+    Font = {
+      Style = [fsBold]
+    }
+    Caption = "반복 거래 목록"
+  }
+  ListGrid: TGrid {
+    Bounds = (16, 276, 612, 236)
+    BorderEdges = [beTop, beBottom, beLeft, beRight]
+    Options = [goReadOnly, goColResize, goGridLines]
+    SelectionMode = smRow
+    OnDblClick = EditClick
+    OnSelectionChanged = SelectionChanged
+  }
+  NewButton: TButton {
+    Bounds = (640, 276, 104, 28)
+    Caption = "추가(&N)..."
+    OnClick = NewClick
+  }
+  EditButton: TButton {
+    Bounds = (640, 312, 104, 28)
+    Caption = "수정(&E)..."
+    OnClick = EditClick
+  }
+  DeleteButton: TButton {
+    Bounds = (640, 348, 104, 28)
+    Caption = "삭제(&D)"
+    OnClick = DeleteClick
+  }
+  Footer: TPanel {
+    Height = 52
+    Align = alBottom
+    BorderEdges = [beTop]
+    CloseButton: TButton {
+      Bounds = (644, 12, 96, 28)
+      Cancel = true
+      Caption = "닫기"
+      ModalResult = 2
+    }
+  }
+}

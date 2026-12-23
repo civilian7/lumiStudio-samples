@@ -1,0 +1,43 @@
+format 1
+
+form PartnerWindow: TPartnerWindow {
+  Width = 400
+  Height = 140
+  Caption = "거래처"
+  BorderStyle = bsDialog
+  StartPosition = spScreenCenter
+  NameEditLabel: TLabel {
+    Bounds = (16, 25, 34, 15)
+    Caption = "상호"
+  }
+  NameEdit: TEdit {
+    Bounds = (124, 20, 256, 24)
+  }
+  RegNoEditLabel: TLabel {
+    Bounds = (16, 57, 94, 15)
+    Caption = "사업자등록번호"
+  }
+  RegNoEdit: TEdit {
+    Bounds = (124, 52, 256, 24)
+    TabOrder = 1
+  }
+  Footer: TPanel {
+    Height = 52
+    TabOrder = 2
+    Align = alBottom
+    BorderEdges = [beTop]
+    OkButton: TButton {
+      Bounds = (180, 12, 96, 28)
+      Caption = "확인"
+      Default = true
+      Variant = bvPrimary
+      OnClick = OkClick
+    }
+    CancelButton: TButton {
+      Bounds = (284, 12, 96, 28)
+      Cancel = true
+      Caption = "취소"
+      ModalResult = 2
+    }
+  }
+}

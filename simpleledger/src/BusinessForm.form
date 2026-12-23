@@ -1,0 +1,174 @@
+format 1
+
+form BusinessWindow: TBusinessWindow {
+  Width = 560
+  Height = 456
+  Caption = "사업장과 장부"
+  BorderStyle = bsDialog
+  StartPosition = spScreenCenter
+  BusinessGroup: TLabel {
+    Bounds = (16, 22, 46, 15)
+    Font = {
+      Style = [fsBold]
+    }
+    Caption = "사업장"
+  }
+  BusinessComboLabel: TLabel {
+    Bounds = (16, 51, 46, 15)
+    Caption = "사업장"
+  }
+  BusinessCombo: TComboBox {
+    Bounds = (112, 46, 428, 24)
+    OnChange = BusinessChange
+  }
+  NameEditLabel: TLabel {
+    Bounds = (16, 83, 34, 15)
+    Caption = "상호"
+  }
+  NameEdit: TEdit {
+    Bounds = (112, 78, 156, 24)
+    TabOrder = 1
+  }
+  RegNoEditLabel: TLabel {
+    Bounds = (288, 83, 70, 15)
+    Caption = "사업자번호"
+  }
+  RegNoEdit: TEdit {
+    Bounds = (384, 78, 156, 24)
+    TabOrder = 2
+  }
+  AddressEditLabel: TLabel {
+    Bounds = (16, 115, 46, 15)
+    Caption = "소재지"
+  }
+  AddressEdit: TEdit {
+    Bounds = (112, 110, 428, 24)
+    TabOrder = 3
+  }
+  OpenedPickerLabel: TLabel {
+    Bounds = (16, 147, 46, 15)
+    Caption = "개업일"
+  }
+  OpenedPicker: TDateTimePicker {
+    Bounds = (112, 142, 156, 24)
+    TabOrder = 4
+    WeekOptions = {
+      SundayColor = 255
+      UseKoreanHolidays = true
+    }
+    ShowSpinButtons = false
+  }
+  ClosedPickerLabel: TLabel {
+    Bounds = (288, 147, 46, 15)
+    Caption = "폐업일"
+  }
+  ClosedPicker: TDateTimePicker {
+    Bounds = (384, 142, 156, 24)
+    TabOrder = 5
+    WeekOptions = {
+      SundayColor = 255
+      UseKoreanHolidays = true
+    }
+    AllowEmpty = true
+    ShowSpinButtons = false
+  }
+  VatComboLabel: TLabel {
+    Bounds = (16, 179, 58, 15)
+    Caption = "과세유형"
+  }
+  VatCombo: TComboBox {
+    Bounds = (112, 174, 156, 24)
+    TabOrder = 6
+  }
+  VatFromPickerLabel: TLabel {
+    Bounds = (288, 179, 75, 15)
+    Caption = "유형 적용일"
+  }
+  VatFromPicker: TDateTimePicker {
+    Bounds = (384, 174, 156, 24)
+    TabOrder = 7
+    WeekOptions = {
+      SundayColor = 255
+      UseKoreanHolidays = true
+    }
+    AllowEmpty = true
+    ShowSpinButtons = false
+  }
+  SmallCheck: TCheckBox {
+    Bounds = (112, 206, 428, 24)
+    TabOrder = 8
+    Caption = "중소기업"
+  }
+  LedgerGroup: TLabel {
+    Bounds = (16, 248, 34, 15)
+    Font = {
+      Style = [fsBold]
+    }
+    Caption = "장부"
+  }
+  IncomeComboLabel: TLabel {
+    Bounds = (16, 277, 63, 15)
+    Caption = "소득 구분"
+  }
+  IncomeCombo: TComboBox {
+    Bounds = (112, 272, 156, 24)
+    TabOrder = 9
+  }
+  CodeEditLabel: TLabel {
+    Bounds = (288, 277, 70, 15)
+    Caption = "주업종코드"
+  }
+  CodeEdit: TEdit {
+    Bounds = (384, 272, 84, 24)
+    TabOrder = 10
+    MaxLength = 6
+    NumbersOnly = true
+    OnChange = CodeChange
+  }
+  FindButton: TButton {
+    Bounds = (476, 270, 68, 28)
+    TabOrder = 11
+    Caption = "찾기..."
+    OnClick = FindClick
+  }
+  IndustryEditLabel: TLabel {
+    Bounds = (16, 309, 34, 15)
+    Caption = "업종"
+  }
+  IndustryEdit: TEdit {
+    Bounds = (112, 304, 428, 24)
+    TabOrder = 12
+  }
+  ScaleComboLabel: TLabel {
+    Bounds = (16, 341, 87, 15)
+    Caption = "간편장부 기준"
+  }
+  ScaleCombo: TComboBox {
+    Bounds = (112, 336, 428, 24)
+    TabOrder = 13
+  }
+  ProfessionalCheck: TCheckBox {
+    Bounds = (112, 368, 428, 24)
+    TabOrder = 14
+    Caption = "전문직 사업자"
+  }
+  Footer: TPanel {
+    Height = 52
+    TabOrder = 15
+    Align = alBottom
+    BorderEdges = [beTop]
+    OkButton: TButton {
+      Bounds = (340, 12, 96, 28)
+      Caption = "확인"
+      Default = true
+      Variant = bvPrimary
+      OnClick = OkClick
+    }
+    CancelButton: TButton {
+      Bounds = (444, 12, 96, 28)
+      Cancel = true
+      Caption = "취소"
+      ModalResult = 2
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+	"main": "PracticeBooks.fpr",
+	"paths": ["../src/engine", "../tests"],
+	"outputDir": "../out/tests"
+}

@@ -1,0 +1,53 @@
+format 1
+
+form BookListWindow: TBookListWindow {
+  Width = 560
+  Caption = "장부 관리"
+  BorderStyle = bsDialog
+  StartPosition = spScreenCenter
+  OnShow = WindowShow
+  AddButton: TButton {
+    Bounds = (340, 16, 96, 28)
+    Caption = "추가(&A)..."
+    OnClick = AddClick
+  }
+  EditButton: TButton {
+    Bounds = (444, 16, 96, 28)
+    Caption = "편집(&E)..."
+    OnClick = EditClick
+  }
+  LedgerListFrame: TPanel {
+    Bounds = (20, 52, 520, 262)
+    BorderEdges = [beTop, beBottom, beLeft, beRight]
+    LedgerList: TListView {
+      Bounds = (1, 1, 518, 260)
+      Columns = [
+        {
+          Caption = "상호"
+          Width = 190
+        }
+        {
+          Caption = "소득"
+          Width = 110
+        }
+        {
+          Caption = "업종"
+          Width = 216
+        }
+      ]
+      OnSelect = LedgerSelect
+      OnItemDblClick = LedgerDblClick
+    }
+  }
+  Footer: TPanel {
+    Height = 52
+    Align = alBottom
+    BorderEdges = [beTop]
+    CloseButton: TButton {
+      Bounds = (444, 12, 96, 28)
+      Cancel = true
+      Caption = "닫기"
+      ModalResult = 2
+    }
+  }
+}

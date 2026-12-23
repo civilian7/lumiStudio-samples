@@ -1,0 +1,1414 @@
+program EngineTest;
+
+{ The engine without its windows. The expected numbers are those the National Tax Service prints: the manual of its
+  program 3.6 and its thirteen case books. Run from the project folder: bin\EngineTest.exe }
+
+{$APPTYPE CONSOLE}
+
+{$REGION 'uses'}
+uses
+  System.SysUtils,
+  System.IOUtils,
+  System.Classes,
+  Data.Excel.Xlsx.Book,
+  Ledger.Types,
+  Ledger.Depreciation,
+  Ledger.Schema,
+  Ledger.Store,
+  Ledger.Vouchers,
+  Ledger.Attachments,
+  Ledger.Books,
+  Ledger.Reports,
+  Ledger.Checks,
+  Ledger.DaysOff,
+  Ledger.TaxDays,
+  Ledger.Accounts,
+  Ledger.Industries,
+  Ledger.IncomeTax,
+  Ledger.Dashboard,
+  Ledger.Exchange,
+  Ledger.Messages,
+  Ledger.Statements,
+  Ledger.Inbox,
+  InboxTests,
+  CaseBooks;
+{$ENDREGION}
+
+var
+  Folder: string;
+  Passed, Failed: Integer;
+
+procedure Check(AOk: Boolean; const AWhat: string);
+begin
+  if AOk then
+    Inc(Passed)
+  else
+  begin
+    Inc(Failed);
+    WriteLn('FAIL ', AWhat);
+  end;
+end;
+
+procedure Same(AGot, AWanted: Int64; const AWhat: string);
+begin
+  Check(AGot = AWanted, AWhat + ': got ' + IntToStr(AGot) + ', wanted ' + IntToStr(AWanted));
+end;
+
+{ the work must be refused, with a message for the user }
+procedure Refused(const AWhat: string; const AWork: TProc);
+begin
+  var Caught := '';
+  try
+    AWork();
+  except
+    on E: ELedgerError do
+      Caught := E.Message;
+  end;
+  Check(Caught <> '', AWhat + ' is refused');
+  Check(Pos('쓰지 못했습니다', Caught) = 0, AWhat + ' has a message of its own: ' + Caught);
+end;
+
+function NewStore(const AName: string): TLedgerStore;
+begin
+  var FileName := Folder + AName + '.db';
+  if FileExists(FileName) then
+    DeleteFile(FileName);
+  Result := TLedgerStore.Create(FileName);
+end;
+
+function NewLedger(AStore: TLedgerStore; const AName, AOpened: string; AVatType: TVatType; AIncomeType: Integer = 40;
+  AScale: TScaleGroup = sgTrade): Int64;
+begin
+  var Business := Default(TBusiness);
+  Business.TradeName := AName;
+  Business.OpenedOn := AOpened;
+  Business.VatType := AVatType;
+  Business.SmallBusiness := True;
+  AStore.SaveBusiness(Business);
+  var Ledger := Default(TLedger);
+  Ledger.BusinessId := Business.Id;
+  Ledger.IncomeType := AIncomeType;
+  Ledger.ScaleGroup := AScale;
+  AStore.SaveLedger(Ledger);
+  Result := Ledger.Id;
+end;
+
+function Post(AStore: TLedgerStore; ALedgerId: Int64; const ADay, ACode: string; AAmount: Int64;
+  AEvidence: TEvidence = evTaxInvoice; AVat: Int64 = 0): Int64;
+begin
+  var Entry := Default(TEntry);
+  Entry.LedgerId := ALedgerId;
+  Entry.EntryDate := ADay;
+  Entry.AccountCode := ACode;
+  Entry.Kind := AccountOf(ACode).Kind;
+  Entry.Description := '거래';
+  Entry.PartnerName := '가나상사';
+  Entry.Amount := AAmount;
+  Entry.Vat := AVat;
+  Entry.Evidence := AEvidence;
+  AStore.SaveEntry(Entry);
+  Result := Entry.Id;
+end;
+
+function NewAsset(AStore: TLedgerStore; ALedgerId: Int64; const AName, ADay: string; AKind: TAssetKind; ACost: Int64;
+  AMethod: TDepreciationMethod; ALife: Integer; AOpeningYear: Integer = 0; AOpening: Int64 = 0): Int64;
+begin
+  var Asset := Default(TAsset);
+  Asset.LedgerId := ALedgerId;
+  Asset.AssetName := AName;
+  Asset.AcquiredOn := ADay;
+  Asset.Kind := AKind;
+  Asset.Cost := ACost;
+  Asset.Method := AMethod;
+  Asset.LifeYears := ALife;
+  Asset.OpeningYear := AOpeningYear;
+  Asset.OpeningAccumulated := AOpening;
+  AStore.SaveAsset(Asset, Default(TAssetDeal));
+  Result := Asset.Id;
+end;
+
+procedure Adjust(AStore: TLedgerStore; ALedgerId: Int64; AYear: Integer; AKind: TAdjustmentKind; AAmount: Int64);
+begin
+  var Adjustment := Default(TAdjustment);
+  Adjustment.Kind := AKind;
+  Adjustment.Reason := '사유';
+  Adjustment.Amount := AAmount;
+  AStore.AddAdjustment(ALedgerId, AYear, Adjustment);
+end;
+
+function HasFinding(const AFindings: TArray<TFinding>; const ACode: string): Boolean;
+begin
+  for var Finding in AFindings do
+    if Finding.Code = ACode then
+      Exit(True);
+  Result := False;
+end;
+
+procedure TestPlain;
+begin
+  Check(Won(1234567) = '1,234,567', 'won');
+  Check(Won(-1000) = '△1,000', 'won below zero');
+  Check(Won(0) + Won(999) + Won(100000) = '0999100,000', 'won short');
+  Check(TryParseWon('△1,234', var Amount) and (Amount = -1234), 'parse won');
+  Check(not TryParseWon('12.5', Amount) and not TryParseWon('', Amount), 'parse bad won');
+  var Day := '';
+  Check(TryParseDay('2026.1.5', Day) and (Day = '2026-01-05'), 'parse day');
+  Check(TryParseDay('20240229', Day) and (Day = '2024-02-29'), 'parse leap day');
+  Check(not TryParseDay('2026-02-29', Day) and not TryParseDay('2026-13-01', Day), 'parse bad day');
+  { the numbers of two well known companies }
+  Check(IsRegNo('124-81-00998') and IsRegNo('2208162517'), 'registration number');
+  Check(not IsRegNo('124-81-00997') and not IsRegNo('123'), 'bad registration number');
+
+  { a price with the tax in it is never lost or gained by a won }
+  for var I := -3000 to 3000 do
+  begin
+    SplitGross(I * 7, var Supply, var Vat);
+    if (Supply + Vat <> I * 7) or (Abs(Supply * 11 - I * 70) > 5) then
+      Check(False, 'split ' + IntToStr(I * 7));
+  end;
+  SplitGross(110000, var Supply, var Vat);
+  Check((Supply = 100000) and (Vat = 10000), 'split 110,000');
+  Same(UsualVat(vtGeneral, ekIncome, evReceipt, 50000), 5000, 'vat of a sale with a receipt');
+  Same(UsualVat(vtGeneral, ekIncome, evInvoice, 50000), 0, 'vat of exempt goods');
+  Same(UsualVat(vtGeneral, ekExpense, evReceipt, 50000), 0, 'vat of a purchase with a receipt');
+  Same(UsualVat(vtGeneral, ekExpense, evCard, 50000), 5000, 'vat of a purchase by card');
+  Same(UsualVat(vtSimple, ekIncome, evTaxInvoice, 50000), 0, 'vat of a simple taxpayer');
+end;
+
+procedure TestDepreciation;
+begin
+  Same(YearlyWriteOff(dmDecliningBalance, 5, 5000000, 0, 12).Limit, 2255000, 'manual: first year');
+  Same(YearlyWriteOff(dmDecliningBalance, 5, 5000000, 2255000, 12).Limit, 1237995, 'manual: second year');
+  Same(YearlyWriteOff(dmDecliningBalance, 5, 31500000, 0, 12).Limit, 14206500, 'wholesaler: car');
+  Same(YearlyWriteOff(dmStraightLine, 5, 1200000, 0, 7).Limit, 140000, 'straight line, seven months');
+  Same(MonthsUsed(2026, '2026-06-30', ''), 7, 'a part of a month');
+  Same(MonthsUsed(2026, '2024-06-30', '2026-03-01'), 3, 'until it was sold');
+  Same(MonthsUsed(2026, '2027-01-01', ''), 0, 'not yet bought');
+  Same(DepreciationRate(dmStraightLine, 61), 0, 'no rate');
+
+  { over its whole life every asset keeps its memorandum value, never more is written off, and it does end }
+  for var Method in [dmStraightLine, dmDecliningBalance] do
+    for var Life := 2 to 60 do
+      for var Cost in [Int64(3), 900, 12345, 1000001, 31500000, 987654321] do
+        for var FirstMonths in [1, 12] do
+        begin
+          var Accumulated: Int64 := 0;
+          var Years := 0;
+          var Memorandum: Int64 := if Cost div 20 < 1000 then Cost div 20 else 1000;
+          repeat
+            var Step := YearlyWriteOff(Method, Life, Cost, Accumulated, if Years = 0 then FirstMonths else 12);
+            if (Step.Limit < 0) or (Cost - Accumulated - Step.Limit < Memorandum) then
+              Check(False, Format('life %d cost %d', [Life, Cost]));
+            if (Step.Limit = 0) and (Years > 0) then
+              Break;
+            Accumulated := Accumulated + Step.Limit;
+            Inc(Years);
+          until Years > 200;
+          if Cost > 1000000 then
+            Check((Cost - Accumulated = Memorandum) and (Years <= Life + 6),
+              Format('method %d life %d cost %d ends: left %d after %d', [Ord(Method), Life, Cost, Cost - Accumulated, Years]));
+        end;
+end;
+
+{ the example of the manual of the Tax Service's program }
+procedure TestManual;
+begin
+  var Store := autofree NewStore('manual');
+  var Ledger := NewLedger(Store, '설명서', '2025-01-01', vtGeneral);
+  var Table := NewAsset(Store, Ledger, '회의 테이블', '2025-01-01', akFixture, 5000000, dmDecliningBalance, 5);
+  Store.BookDepreciation(Table, 2025, 2255000);
+  Store.BookDepreciation(Table, 2026, 1237995);
+  Post(Store, Ledger, '2026-03-01', 'sales', 9530000);
+  Post(Store, Ledger, '2026-03-02', 'goods', 400000);
+  Post(Store, Ledger, '2026-03-03', 'salary', 100000);
+  Post(Store, Ledger, '2026-03-04', 'rent', 500000);
+  Post(Store, Ledger, '2026-03-05', 'entertainment', 100000);
+  Adjust(Store, Ledger, 2026, ajIncomeAdd, 1300000);
+  var Statement := IncomeStatementOf(Store, Ledger, 2026);
+  Same(Statement.Lines[15], 2337995, 'manual 15');
+  Same(Statement.Lines[14], 10830000, 'manual 14');
+  Same(Statement.Lines[19], 8492005, 'manual 19');
+  Same(Statement.Lines[22], 8492005, 'manual 22');
+end;
+
+{ case book: clothing wholesaler, 513121 }
+procedure TestWholesaler;
+begin
+  var Store := autofree NewStore('wholesaler');
+  var Ledger := NewLedger(Store, '의류도매', '2020-01-01', vtGeneral);
+  var Car := NewAsset(Store, Ledger, '승합차', '2026-01-06', akVehicle, 31500000, dmDecliningBalance, 5);
+  Store.BookDepreciation(Car, 2026, 14206500);
+  Post(Store, Ledger, '2026-01-10', 'sales', 237170000);
+  Post(Store, Ledger, '2026-01-10', 'other_income', 360000);
+  Post(Store, Ledger, '2026-01-10', 'goods', 127400000);
+  Post(Store, Ledger, '2026-01-10', 'salary', 18000000);
+  Post(Store, Ledger, '2026-01-10', 'tax', 1152000);
+  Post(Store, Ledger, '2026-01-10', 'rent', 18000000);
+  Post(Store, Ledger, '2026-01-10', 'entertainment', 820000);
+  Post(Store, Ledger, '2026-01-10', 'vehicle', 2370000);
+  Post(Store, Ledger, '2026-01-10', 'supplies', 420000);
+  Post(Store, Ledger, '2026-01-10', 'welfare', 890000);
+  var Stock := EmptyInventory;
+  Stock.GoodsOpening := 13500000;
+  Stock.GoodsClosing := 27300000;
+  Store.SaveInventory(Ledger, 2026, Stock);
+  Adjust(Store, Ledger, 2026, ajExpenseExclude, 40000);
+
+  var Expenses := ExpenseStatementOf(Store, Ledger, 2026);
+  Same(Expenses.Lines[13], 237530000, 'wholesaler 13');
+  Same(Expenses.Lines[17], 113600000, 'wholesaler 17');
+  Same(Expenses.Lines[40], 55858500, 'wholesaler 40');
+  Same(Expenses.Lines[41], 169458500, 'wholesaler 41');
+  var Statement := IncomeStatementOf(Store, Ledger, 2026);
+  Same(Statement.Lines[18], 169418500, 'wholesaler 18');
+  Same(Statement.Lines[22], 68111500, 'wholesaler 22');
+  var Item := Store.AssetYear(Store.AssetOf(Car), 2026);
+  Same(Item.BookValue, 17293500, 'wholesaler: left of the car');
+
+  var Sheet := DepreciationSheet(Store, Ledger, 2026, dmDecliningBalance);
+  var Seen := '';
+  for var Row in Sheet.Rows do
+    Seen := Seen + Row.Cells[1].Substring(0, 3).Trim + '=' + Row.Cells[3] + ';';
+  Check((Pos('⑺ =17,293,500;', Seen) > 0) or (Pos('⑺=17,293,500;', Seen) > 0) or (Pos('17,293,500;', Seen) > 0),
+    'depreciation statement 7: ' + Seen);
+  Check(Pos('1,575,000;', Seen) > 0, 'depreciation statement 21: ' + Seen);
+  Check(Length(DepreciationSheet(Store, Ledger, 2026, dmStraightLine).Columns) = 0, 'no straight line statement');
+end;
+
+{ case book: screen printing, 222102; no stock was written down }
+procedure TestMaker;
+begin
+  var Store := autofree NewStore('maker');
+  var Ledger := NewLedger(Store, '스크린인쇄', '2020-01-01', vtGeneral, 40, sgIndustry);
+  var Fixture := NewAsset(Store, Ledger, '비품', '2026-01-20', akFixture, 3000000, dmDecliningBalance, 5);
+  Store.BookDepreciation(Fixture, 2026, 1353000);
+  Post(Store, Ledger, '2026-02-01', 'sales', 137000000);
+  Post(Store, Ledger, '2026-02-01', 'material', 15500000);
+  Post(Store, Ledger, '2026-02-01', 'mfg_labor', 24000000);
+  Post(Store, Ledger, '2026-02-01', 'mfg_expense', 6900000);
+  Post(Store, Ledger, '2026-02-01', 'salary', 24000000);
+  Post(Store, Ledger, '2026-02-01', 'tax', 950000);
+  Post(Store, Ledger, '2026-02-01', 'entertainment', 3200000);
+  Post(Store, Ledger, '2026-02-01', 'vehicle', 1260000);
+  Post(Store, Ledger, '2026-02-01', 'welfare', 2750000);
+  Post(Store, Ledger, '2026-02-01', 'other_expense', 1730000);
+  Adjust(Store, Ledger, 2026, ajExpenseExclude, 250000);
+  var Expenses := ExpenseStatementOf(Store, Ledger, 2026);
+  Same(Expenses.Lines[24], 46400000, 'maker 24');
+  Same(Expenses.Lines[17], 46400000, 'maker 17');
+  Same(Expenses.Lines[40], 35243000, 'maker 40');
+  Same(Expenses.Lines[41], 81643000, 'maker 41');
+  Same(IncomeStatementOf(Store, Ledger, 2026).Lines[22], 55607000, 'maker 22');
+
+  { a stock at the end only: the start is the same, not zero }
+  var Stock := EmptyInventory;
+  Stock.MaterialClosing := 700000;
+  Store.SaveInventory(Ledger, 2026, Stock);
+  Same(ExpenseStatementOf(Store, Ledger, 2026).Lines[21], 15500000, 'a stock written once');
+  { last year's end is this year's start }
+  Same(ExpenseStatementOf(Store, Ledger, 2027).Lines[18], 700000, 'the stock carried over');
+end;
+
+{ all thirteen case books: every line of both forms, the assets and the scrapped ones }
+procedure TestCaseBooks;
+begin
+  for var I := 0 to CaseCount - 1 do
+  begin
+    var CaseBook := CaseBookOf(I);
+    var Store := autofree NewStore(CaseBook.FileName);
+    var Ledger := WriteCaseBook(Store, CaseBook);
+    var Expenses := ExpenseStatementOf(Store, Ledger, CaseYear);
+    for var J := 11 to 41 do
+      Same(Expenses.Lines[J], PrintedLine(CaseBook.Expenses, J), Format('%s, expenses %d', [CaseBook.FileName, J]));
+    var Income := IncomeStatementOf(Store, Ledger, CaseYear);
+    for var J := 11 to 22 do
+      Same(Income.Lines[J], PrintedLine(CaseBook.Income, J), Format('%s, income %d', [CaseBook.FileName, J]));
+
+    { what the case books write off is the most the law allows }
+    for var Item in Store.AssetYears(Ledger, CaseYear) do
+      Same(Item.Amount, Item.WriteOff.Limit, CaseBook.FileName + ', ' + Item.Asset.AssetName);
+
+    { an asset scrapped leaves the book with its book value }
+    if Pos('|' + IntToStr(CaseYear) + '-01-0', CaseBook.Assets) > 0 then
+      for var Asset in Store.Assets(Ledger) do
+        if Asset.DisposedOn <> '' then
+        begin
+          var Seen := '';
+          for var Row in LedgerSheet(Store, Ledger, FirstDay(CaseYear), LastDay(CaseYear)).Rows do
+            if Row.Cells[2] = Asset.AssetName + ' 폐기' then
+              Seen := Row.Cells[8];
+          Check(Seen = '△1,000', CaseBook.FileName + ', scrapped: ' + Seen);
+        end;
+  end;
+end;
+
+{ the years before, as the case books carry them forward }
+procedure TestCarriedAssets;
+begin
+  for var Item in ['16000000|12|4822416|2174910', '40000000|12|12056040|5437274', '25000000|6|10630013|4794136',
+    '20000000|12|6028020|2718637'] do
+  begin
+    var Fields := Item.Split(['|']);
+    var Cost := StrToInt64(Fields[0]);
+    var First := YearlyWriteOff(dmDecliningBalance, 5, Cost, 0, StrToInt(Fields[1])).Limit;
+    var Second := YearlyWriteOff(dmDecliningBalance, 5, Cost, First, 12).Limit;
+    Same(Cost - First - Second, StrToInt64(Fields[2]), 'carried forward ' + Item);
+    Same(YearlyWriteOff(dmDecliningBalance, 5, Cost, First + Second, 12).Limit, StrToInt64(Fields[3]), 'third year ' + Item);
+  end;
+end;
+
+procedure TestRules;
+begin
+  var Store := autofree NewStore('rules');
+  var Ledger := NewLedger(Store, '규칙', '2025-03-15', vtGeneral);
+  var BusinessId := Store.LedgerOf(Ledger).BusinessId;
+
+  Refused('no amount', procedure begin Post(Store, Ledger, '2026-01-01', 'sales', 0); end);
+  Refused('a day that is not', procedure begin Post(Store, Ledger, '2026-02-30', 'sales', 1000); end);
+  Refused('a tax of the other sign', procedure begin Post(Store, Ledger, '2026-02-01', 'sales', 1000, evCard, -100); end);
+  Refused('depreciation by hand', procedure begin Post(Store, Ledger, '2026-12-31', DepreciationAccount, 1000); end);
+  Refused('an asset by hand', procedure begin Post(Store, Ledger, '2026-12-31', AssetBuyAccount, 1000); end);
+  Post(Store, Ledger, '2026-02-02', 'sales', -5000, evCard, -500);
+  Same(Store.AccountTotal(Ledger, 2026, 'sales'), -5000, 'goods returned');
+
+  { kinds of taxpayer }
+  Refused('exempt with taxed entries', procedure begin Store.ChangeVatType(BusinessId, '2026-01-01', vtExempt); end);
+  Store.ChangeVatType(BusinessId, '2026-07-01', vtSimple);
+  Check(Store.VatTypeOn(BusinessId, '2026-06-30') = vtGeneral, 'general until June');
+  Check(Store.VatTypeOn(BusinessId, '2026-07-01') = vtSimple, 'simple from July');
+  Refused('tax of a simple taxpayer', procedure begin Post(Store, Ledger, '2026-07-02', 'sales', 1000, evCard, 100); end);
+
+  { partners }
+  var Partner := Default(TPartner);
+  Partner.PartnerName := '가나상사';
+  Partner.RegNo := '124-81-00998';
+  Store.SavePartner(Partner);
+  Refused('a partner twice', procedure
+    begin
+      var Copy := Default(TPartner);
+      Copy.PartnerName := '가나상사';
+      Store.SavePartner(Copy);
+    end);
+  Refused('a wrong number', procedure
+    begin
+      var Wrong := Default(TPartner);
+      Wrong.PartnerName := '다라상사';
+      Wrong.RegNo := '1234567890';
+      Store.SavePartner(Wrong);
+    end);
+  Post(Store, Ledger, '2026-02-03', 'goods', 1000);
+  var PartnerId := Partner.Id;
+  Refused('a partner in the book', procedure begin Store.DeletePartner(PartnerId); end);
+
+  { assets }
+  var Car := NewAsset(Store, Ledger, '차', '2025-06-10', akVehicle, 12000000, dmDecliningBalance, 5);
+  Same(Store.AssetYear(Store.AssetOf(Car), 2025).WriteOff.Limit, 12000000 * 451 div 1000 * 7 div 12, 'seven months');
+  Refused('more than the limit', procedure begin Store.BookDepreciation(Car, 2025, 3157001); end);
+  Store.BookDepreciation(Car, 2025, 3157000);
+  Store.BookDepreciation(Car, 2026, 1000000);
+  Refused('an earlier year', procedure begin Store.BookDepreciation(Car, 2025, 1); end);
+  Refused('sold in a year written off', procedure
+    begin
+      Store.DisposeAsset(Car, '2026-05-01', 5000000, Default(TAssetDeal));
+    end);
+  Refused('its price', procedure
+    begin
+      var Changed := Store.AssetOf(Car);
+      Changed.Cost := 1;
+      Store.SaveAsset(Changed, Default(TAssetDeal));
+    end);
+  Refused('its entry', procedure
+    begin
+      Store.DeleteEntry(Store.Number('SELECT MIN(id) FROM entry WHERE asset_id = :id', ['id', Car]));
+    end);
+  Refused('deleted with depreciation', procedure begin Store.DeleteAsset(Car); end);
+  Store.BookDepreciation(Car, 2026, 0);
+  Same(Store.AccountTotal(Ledger, 2026, DepreciationAccount), 0, 'depreciation taken back');
+  Store.DisposeAsset(Car, '2026-05-01', 5000000, Default(TAssetDeal));
+  Same(Store.AssetYear(Store.AssetOf(Car), 2026).WriteOff.Limit, (12000000 - 3157000) * Int64(451) div 1000 * 5 div 12,
+    'until it was sold');
+  { what an asset is sold for is no income of a simplified ledger }
+  Same(ExpenseStatementOf(Store, Ledger, 2026).Lines[13], -5000, 'the sale of an asset is no income');
+  Store.UndoDisposal(Car);
+  Check(Store.AssetOf(Car).DisposedOn = '', 'not sold');
+  Store.ImproveAsset(Car, '2026-04-01', 1000000, '', Default(TAssetDeal));
+  Same(Store.AssetYear(Store.AssetOf(Car), 2026).Cost, 13000000, 'improved');
+  Same(Store.AssetYear(Store.AssetOf(Car), 2026).WriteOff.Limit, (13000000 - 3157000) * Int64(451) div 1000, 'improved limit');
+  { scrapped for nothing: the line is there }
+  var Desk := NewAsset(Store, Ledger, '책상', '2026-01-10', akFixture, 500000, dmStraightLine, 5);
+  Store.DisposeAsset(Desk, '2026-03-01', 0, Default(TAssetDeal));
+  Refused('land written off', procedure begin NewAsset(Store, Ledger, '땅', '2026-01-10', akLand, 500000, dmStraightLine, 5); end);
+  { bought before the book was kept }
+  var Older := NewAsset(Store, Ledger, '옛 기계', '2023-01-05', akMachine, 10000000, dmDecliningBalance, 8, 2026, 5000000);
+  Same(Store.AssetYear(Store.AssetOf(Older), 2026).WriteOff.Limit, 5000000 * 313 div 1000, 'an older asset');
+  Same(Store.Number('SELECT COUNT(*) FROM entry WHERE asset_id = :id', ['id', Older]), 0, 'its purchase is not in the book');
+
+  { a year that is closed }
+  Store.CloseYear(Ledger, 2026, True);
+  Refused('a closed year', procedure begin Post(Store, Ledger, '2026-08-01', 'sales', 1000); end);
+  Refused('its adjustments', procedure begin Adjust(Store, Ledger, 2026, ajIncomeAdd, 1); end);
+  Refused('its stock', procedure begin Store.SaveInventory(Ledger, 2026, EmptyInventory); end);
+  Refused('moved out of it', procedure
+    begin
+      var Moved := Store.Entries(Ledger, '2026-02-02', '2026-02-02')[0];
+      Moved.EntryDate := '2025-12-01';
+      Store.SaveEntry(Moved);
+    end);
+  Post(Store, Ledger, '2025-08-01', 'sales', 1000);
+  Store.CloseYear(Ledger, 2026, False);
+  Post(Store, Ledger, '2026-08-01', 'sales', 1000);
+
+  { all or nothing }
+  var Before := Store.Number('SELECT COUNT(*) FROM entry', []);
+  Refused('half of the work', procedure
+    begin
+      Store.Atomic(procedure
+        begin
+          Post(Store, Ledger, '2026-08-02', 'sales', 1000);
+          Post(Store, Ledger, '2026-08-02', 'sales', 0);
+        end);
+    end);
+  Same(Store.Number('SELECT COUNT(*) FROM entry', []), Before, 'nothing of it');
+
+  { the schema holds without the program }
+  var Direct := '';
+  try
+    Store.Exec('UPDATE entry SET entry_date = ''2026-02-31'' WHERE id = 1', []);
+  except
+    on E: ELedgerError do
+      Direct := E.Message;
+  end;
+  Check(Direct <> '', 'the schema refuses a bad day');
+
+  { other files }
+  var Stranger := Folder + 'stranger.db';
+  var Lines := autofree TStringList.Create;
+  Lines.Text := StringOfChar('x', 2000);
+  Lines.SaveToFile(Stranger);
+  Refused('a file that is no database', procedure begin TLedgerStore.Create(Stranger).Free; end);
+  var Newer := Folder + 'newer.db';
+  Store.BackupTo(Newer);
+  begin
+    var Changed := autofree TLedgerStore.Create(Newer);
+    Changed.Exec('PRAGMA user_version = 99', []);
+  end;
+  Refused('a file of a newer program', procedure begin TLedgerStore.Create(Newer).Free; end);
+  begin
+    var Changed := autofree NewStore('foreign');
+    Changed.Exec('PRAGMA user_version = 0', []);
+  end;
+  Refused('a database of something else', procedure begin TLedgerStore.Create(Folder + 'foreign.db').Free; end);
+
+  var Backup := Folder + 'it''s a copy.db';
+  Store.BackupTo(Backup);
+  Store.BackupTo(Backup);
+  var Copy := autofree TLedgerStore.Create(Backup);
+  Same(Copy.Number('SELECT COUNT(*) FROM entry', []), Before, 'the copy is whole');
+  Check(Store.CheckFile = '', 'the file is sound: ' + Store.CheckFile);
+end;
+
+function HasText(const AFileName, AText: string): Boolean;
+begin
+  var Wanted := TEncoding.UTF8.GetBytes(AText);
+  var Bytes := TFile.ReadAllBytes(AFileName);
+  for var I := 0 to Length(Bytes) - Length(Wanted) do
+    if CompareMem(@Bytes[I], @Wanted[0], Length(Wanted)) then
+      Exit(True);
+  Result := False;
+end;
+
+procedure TestProtection;
+begin
+  var FileName := Folder + 'protected.db';
+  var Backup := DailyBackup(FileName, Date);
+  ForceDirectories(ExtractFilePath(Backup));
+  begin
+    var Store := autofree NewStore('protected');
+    var Ledger := NewLedger(Store, '숨길 상호', '2026-01-01', vtGeneral);
+    Post(Store, Ledger, '2026-03-01', 'sales', 10000, evCard, 1000);
+    Store.BackupTo(Backup);
+    Check(not Store.IsProtected and not NeedsPassword(FileName), 'a plain file');
+    Check(HasText(Backup, '숨길 상호'), 'anyone reads the name in it');
+
+    Store.ChangePassword('284915');
+    Check(Store.IsProtected and Store.IsPassword('284915') and NeedsPassword(FileName), 'encrypted');
+    Same(Store.Number('SELECT COUNT(*) FROM entry', []), 1, 'and open as before');
+    Post(Store, Ledger, '2026-03-02', 'sales', 20000, evCard, 2000);
+    Check(Reencrypt(Backup, '', '284915') = '', 'its backup too');
+    Store.BackupTo(Folder + 'protected-copy.db');
+    Check(NeedsPassword(Folder + 'protected-copy.db'), 'a backup of an encrypted file is encrypted');
+  end;
+  for var Name in [FileName, Backup, Folder + 'protected-copy.db'] do
+    Check(not HasText(Name, '숨길 상호'), 'nothing to be read in ' + ExtractFileName(Name));
+  Check(not FileExists(FileName + '.old') and not FileExists(FileName + '.new'), 'no copy is left');
+
+  Refused('without a password', procedure begin TLedgerStore.Create(FileName).Free; end);
+  var Locked := False;
+  try
+    TLedgerStore.Create(FileName, '284916').Free;
+  except
+    on ELedgerLocked do
+      Locked := True;
+  end;
+  Check(Locked, 'a wrong one is told from other failures');
+  begin
+    var Copied := autofree TLedgerStore.Create(Backup, '284915');
+    Same(Copied.Number('SELECT COUNT(*) FROM entry', []), 1, 'the backup opens');
+  end;
+  begin
+    var Store := autofree TLedgerStore.Create(FileName, '284915');
+    Same(Store.Number('SELECT COUNT(*) FROM entry', []), 2, 'the right one opens it');
+    Store.ChangePassword('730264');
+    Same(Store.Number('SELECT COUNT(*) FROM entry', []), 2, 'changed');
+    { another one has it open: it stays as it is }
+    var Other := autofree TLedgerStore.Create(FileName, '730264');
+    Refused('a file in use', procedure begin Store.ChangePassword('999111'); end);
+    Check(Store.IsPassword('730264') and (Store.Number('SELECT COUNT(*) FROM entry', []) = 2), 'and is open still');
+  end;
+  begin
+    var Store := autofree TLedgerStore.Create(FileName, '730264');
+    Store.ChangePassword('');
+    Check(not Store.IsProtected and not NeedsPassword(FileName) and (Store.CheckFile = ''), 'taken away');
+  end;
+  begin
+    var Store := autofree TLedgerStore.Create(FileName, 'needless');
+    Check(not Store.IsProtected, 'a password for a plain file is none');
+  end;
+
+  Check(ProblemOfPin('284915') = '', 'a code');
+  for var Code in ['', '12345', '1234567', '12a456', '111111', '123456', '987654'] do
+    Check(ProblemOfPin(Code) <> '', 'no code: ' + Code);
+end;
+
+procedure TestChecks;
+begin
+  var Store := autofree NewStore('checks');
+  var Trade := NewLedger(Store, '도매', '2020-01-01', vtGeneral);
+  var Service := NewLedger(Store, '서비스', '2020-01-01', vtGeneral, 40, sgService);
+  Check(EligibilityOf(Store, 2026).Undecided, 'nothing known');
+  Store.SavePriorRevenue(Trade, 2025, 200000000);
+  Store.SavePriorRevenue(Service, 2025, 24999999);
+  { 200,000,000 + 24,999,999 x 4 }
+  Same(EligibilityOf(Store, 2026).Revenue, 299999996, 'converted revenue');
+  Check(EligibilityOf(Store, 2026).Allowed, 'below the limit');
+  Store.SavePriorRevenue(Service, 2025, 25000000);
+  Check(not EligibilityOf(Store, 2026).Allowed, 'at the limit');
+
+  Post(Store, Trade, '2026-01-05', 'supplies', 30000, evReceipt);
+  Check(not HasFinding(FindingsOf(Store, Trade, 2026), 'evidence'), '30,000 needs none');
+  Post(Store, Trade, '2026-01-05', 'supplies', 30001, evReceipt);
+  Post(Store, Trade, '2026-01-05', 'entertainment', 40000, evReceipt);
+  Post(Store, Trade, '2026-01-05', 'goods', 40000);
+  Post(Store, Trade, '2019-12-31', 'goods', 40000);
+  var Found := FindingsOf(Store, Trade, 2026);
+  Check(HasFinding(Found, 'evidence') and HasFinding(Found, 'entertainment-evidence') and HasFinding(Found, 'inventory')
+    and HasFinding(Found, 'eligibility') and HasFinding(Found, 'loss') and HasFinding(Found, 'keep'), 'findings');
+  Check(HasFinding(FindingsOf(Store, Trade, 2019), 'outside-business'), 'before the business');
+  Check(not HasFinding(Found, 'entertainment-limit'), 'entertainment below its limit');
+  Post(Store, Trade, '2026-01-06', 'entertainment', 35960001);
+  Check(HasFinding(FindingsOf(Store, Trade, 2026), 'entertainment-limit'), 'entertainment over 36,000,000');
+  Same(Length(ReceiptSheet(Store, Trade, 2026).Rows), 3, 'two receipts and the sum');
+
+  var Before := EmptyInventory;
+  Before.GoodsClosing := 100;
+  Store.SaveInventory(Trade, 2025, Before);
+  var Now := EmptyInventory;
+  Now.GoodsOpening := 101;
+  Now.GoodsClosing := 50;
+  Store.SaveInventory(Trade, 2026, Now);
+  Check(HasFinding(FindingsOf(Store, Trade, 2026), 'inventory-carry'), 'a stock that changed overnight');
+  Check(KeepUntil(2026) = '2032-05-31', 'kept for five years');
+
+  { letting first, and a sum where a kind has two }
+  NewLedger(Store, '임대', '2020-01-01', vtGeneral, 30, sgService);
+  var Form := IncomeStatementSheet(Store, 2026);
+  Same(Length(Form.Columns), 6, 'columns of the form');
+  Check((Form.Rows[5].Cells[2] = '30') and (Form.Rows[5].Cells[3] = '40') and (Form.Columns[3].Caption = '합계'),
+    'order of the form');
+end;
+
+{ every sheet has a cell for every column, and the sums of the book, the periods and the form agree }
+procedure TestSheets;
+begin
+  var Store := autofree NewStore('sheets');
+  var Ledger := NewLedger(Store, '표', '2025-01-01', vtGeneral);
+  var Codes := ['sales', 'other_income', 'goods', 'salary', 'rent', 'supplies', 'travel'];
+  var Income: Int64 := 0;
+  var Expense: Int64 := 0;
+  Store.Atomic(procedure
+    begin
+      for var I := 1 to 3000 do
+      begin
+        var Code := Codes[I mod Length(Codes)];
+        var Amount: Int64 := (I * 7919) mod 100000 + 1;
+        Post(Store, Ledger, DayText(DayValue('2026-01-01') + I mod 365), Code, Amount, evCard, Amount div 10);
+        if AccountOf(Code).Kind = ekIncome then
+          Income := Income + Amount
+        else
+          Expense := Expense + Amount;
+      end;
+    end);
+  var Started := GetTickCount64;
+  var Book := LedgerSheet(Store, Ledger, '2026-01-01', '2026-12-31');
+  var Periods := PeriodSheet(Store, Ledger, 2026);
+  WriteLn('3000 entries: ', GetTickCount64 - Started, ' ms');
+  Check(Book.Rows[High(Book.Rows)].Cells[4] = Won(Income), 'the book sums up its income');
+  Check(Book.Rows[High(Book.Rows)].Cells[6] = Won(Expense), 'the book sums up its expenses');
+  { posted out of order, shown by the day }
+  for var I := 1 to High(Book.Rows) - 1 do
+    if Book.Rows[I].Cells[0] < Book.Rows[I - 1].Cells[0] then
+      Check(False, 'the book is by the day at row ' + IntToStr(I));
+  Same(Length(Periods.Rows), 12 + 4 + 2 + 1, 'periods');
+  Check(Periods.Rows[High(Periods.Rows)].Cells[1] = Won(Income), 'the periods sum up the income');
+  Same(ExpenseStatementOf(Store, Ledger, 2026).Lines[13], Income, 'the form has the income');
+  Same(ExpenseStatementOf(Store, Ledger, 2026).Lines[41], Expense, 'the form has the expenses');
+
+  var FileName := Folder + 'sheets.xlsx';
+  ExportSheets([Book, Periods, VatSheet(Store, Ledger, 2026), IncomeStatementSheet(Store, 2026), IncomeStatementSheet(Store,
+    2025), DepreciationSheet(Store, Ledger, 2026, dmStraightLine)], FileName);
+  var Exported := autofree TXlsxBook.Open(FileName);
+  Same(Exported.SheetCount, 5, 'exported sheets');
+end;
+
+procedure TestDaysOff;
+begin
+  var Store := autofree NewStore('daysoff');
+  var Ledger := NewLedger(Store, '휴일', '2024-03-02', vtGeneral);
+  var Shop := Store.LedgerOf(Ledger).BusinessId;
+  var Caption := '';
+
+  begin
+    var Calendar := autofree TWorkCalendar.Create(Store, Shop);
+    Check(Calendar.IsHoliday('2026-12-25', Caption) and (Caption = '성탄절'), 'a statutory holiday: ' + Caption);
+    Check(not Calendar.IsHoliday('2026-12-24', Caption) and (Caption = ''), 'a common day');
+    { 9 October 2027 is a Saturday; the National Tax Service has the 12th for what is due on the 10th }
+    Check(Calendar.OnWorkday('2027-10-10') = '2027-10-12', 'due after a substitute holiday: ' + Calendar.OnWorkday('2027-10-10'));
+    Check(Calendar.OnWorkday('2027-01-25') = '2027-01-25', 'a workday stays');
+    { holidays since 2026 }
+    Check(Calendar.IsHoliday('2026-05-01', Caption) and Calendar.IsHoliday('2026-07-17', Caption) and
+      not Calendar.IsHoliday('2025-07-17', Caption), 'Labour Day and Constitution Day');
+    Check(Calendar.OnWorkday('2027-05-01') = '2027-05-04', 'Labour Day has a substitute: ' + Calendar.OnWorkday('2027-05-01'));
+    Check(not Calendar.IsShopClosed('2026-12-25', Caption) and not Calendar.IsShopClosed('2026-12-27', Caption),
+      'open every day unless it is said');
+  end;
+
+  { a day the government declares puts off what is due on it }
+  AddHoliday(Store, '2027-01-25', ' 임시공휴일 ');
+  Refused('a holiday twice', procedure begin AddHoliday(Store, '2027-01-25', '또'); end);
+  Refused('a holiday that is one by law', procedure begin AddHoliday(Store, '2027-03-01', '삼일절'); end);
+  Refused('a holiday without a name', procedure begin AddHoliday(Store, '2027-01-26', ' '); end);
+  Refused('a holiday on no day', procedure begin AddHoliday(Store, '2027-02-30', '없는 날'); end);
+  Check(DashboardOf(Store, Ledger, 2026, '2026-12-23').Deadlines[0].Day = '2027-01-26', 'VAT after a declared holiday');
+  var Holidays := HolidaysOf(Store, 2027);
+  var Found := 0;
+  for var I := 0 to High(Holidays) do
+  begin
+    if Holidays[I].Source = hsAdded then
+      Inc(Found);
+    if I > 0 then
+      Check(Holidays[I - 1].Day <= Holidays[I].Day, 'holidays in order');
+  end;
+  Same(Found, 1, 'added holidays');
+
+  { Mondays, the second and fourth Sundays, and public holidays; 2026-12-06 is the first Sunday }
+  var Week := Default(TShopWeek);
+  Week.Weekdays[1] := cwEvery;
+  Week.Weekdays[7] := cwSecondFourth;
+  Week.OnHolidays := True;
+  SaveShopWeek(Store, Shop, Week);
+  SaveShopWeek(Store, Shop, Week);
+  Check(ShopWeekOf(Store, Shop).OnHolidays and (ShopWeekOf(Store, Shop).Weekdays[7] = cwSecondFourth), 'the week is kept');
+
+  var Vacation := Default(TShopDays);
+  Vacation.BusinessId := Shop;
+  Vacation.FirstDay := '2026-08-03';
+  Vacation.LastDay := '2026-08-07';
+  Vacation.Caption := '여름휴가';
+  AddShopDays(Store, Vacation);
+  var Christmas := Default(TShopDays);
+  Christmas.BusinessId := Shop;
+  Christmas.FirstDay := '20261225';
+  Christmas.IsOpen := True;
+  AddShopDays(Store, Christmas);
+  Check(Christmas.LastDay = '2026-12-25', 'one day');
+  var Overlap := Vacation;
+  Overlap.FirstDay := '2026-08-07';
+  Overlap.LastDay := '2026-08-09';
+  Refused('days that overlap', procedure begin AddShopDays(Store, Overlap); end);
+  Overlap.LastDay := '2026-08-01';
+  Refused('days that end before they start', procedure begin AddShopDays(Store, Overlap); end);
+
+  begin
+    var Calendar := autofree TWorkCalendar.Create(Store, Shop);
+    Check(Calendar.IsShopClosed('2026-12-21', Caption), 'closed on Mondays');
+    Check(not Calendar.IsShopClosed('2026-12-22', Caption), 'open on Tuesdays');
+    Check(not Calendar.IsShopClosed('2026-12-06', Caption) and Calendar.IsShopClosed('2026-12-13', Caption) and
+      not Calendar.IsShopClosed('2026-12-20', Caption) and Calendar.IsShopClosed('2026-12-27', Caption), 'every other Sunday');
+    Check(Calendar.IsShopClosed('2026-10-09', Caption) and (Caption = '한글날'), 'closed on a holiday');
+    Check(not Calendar.IsShopClosed('2026-12-25', Caption), 'open on this holiday');
+    Check(Calendar.IsShopClosed('2026-08-07', Caption) and (Caption = '여름휴가') and
+      not Calendar.IsShopClosed('2026-08-08', Caption), 'a vacation');
+    Check(not Calendar.IsShopClosed('2024-02-26', Caption), 'not closed before it was opened');
+    { the tax office does not wait for the shop }
+    Check(Calendar.OnWorkday('2026-12-21') = '2026-12-21', 'a closed shop puts off nothing');
+  end;
+
+  DeleteShopDays(Store, Vacation.Id);
+  DeleteHoliday(Store, '2027-01-25');
+  Same(Length(ShopDaysOf(Store, Shop)), 1, 'days deleted');
+  Same(Length(AddedHolidays(Store)), 0, 'holiday deleted');
+
+  { a file of the version before }
+  Store.Exec('DROP INDEX entry_by_sub', []);
+  Store.Exec('ALTER TABLE entry DROP COLUMN sub_id', []);
+  Store.Exec('ALTER TABLE rule DROP COLUMN sub_id', []);
+  Store.Exec('ALTER TABLE account DROP COLUMN hidden', []);
+  for var Table in ['recurring_done', 'recurring', 'attachment', 'sub_account'] do
+    Store.Exec('DROP TABLE ' + Table, []);
+  Store.Exec('DROP TABLE tax_plan', []);
+  Store.Exec('DROP TABLE tax_day', []);
+  Store.Exec('ALTER TABLE business DROP COLUMN withholding', []);
+  Store.Exec('ALTER TABLE partner ADD COLUMN phone TEXT NOT NULL DEFAULT ''''', []);
+  Store.Exec('DROP TABLE holiday', []);
+  Store.Exec('DROP TABLE shop_week', []);
+  Store.Exec('DROP TABLE shop_days', []);
+  Store.Exec('ALTER TABLE business DROP COLUMN closed_on_holidays', []);
+  Store.Exec('CREATE TABLE taxpayer (id INTEGER PRIMARY KEY, full_name TEXT)', []);
+  Store.Exec('PRAGMA user_version = 3', []);
+  begin
+    var Upgraded := autofree TLedgerStore.Create(Store.FileName);
+    Same(Upgraded.Number('PRAGMA user_version', []), SchemaVersion, 'upgraded');
+    Same(Upgraded.Number('SELECT COUNT(*) FROM sqlite_master WHERE name = ''taxpayer''', []), 0, 'personal data is gone');
+    Check((Length(Upgraded.Businesses) = 1) and not ShopWeekOf(Upgraded, Shop).OnHolidays, 'what was there is kept');
+  end;
+end;
+
+procedure TestTaxDays;
+begin
+  var Store := autofree NewStore('taxdays');
+  var Ledger := NewLedger(Store, '세무일정', '2024-03-02', vtGeneral);
+  var Business := Store.BusinessOf(Store.LedgerOf(Ledger).BusinessId);
+
+  { the headings, the words and the code page of the published file }
+  var FileName := Folder + 'taxdays.csv';
+  var Lines := autofree TStringList.Create;
+  Lines.Add('순번,세무내용,비고,세무일정(년월일)');
+  Lines.Add('1,2026.1기 부가가치세 확정신고 납부,2026.1~6월분,2026-07-28');
+  Lines.Add('2,2026.1기 부가가치세 예정신고 납부,2026.1~3월분,2026-04-27');
+  Lines.Add('3,2025년 귀속 부가가치세 면세사업자 사업장 현황신고,2025년 귀속,2026-02-10');
+  Lines.Add('4,성실신고확인대상사업자 종합소득세 확정신고 납부,2025년 귀속분,2026-06-30');
+  Lines.Add('5,2025귀속 종합소득세 확정신고 납부,2025년 귀속분,2026-06-01');
+  Lines.Add('6,원천세 신고 납부기한,2026.5월분,2026-06-10');
+  Lines.Add('7,원천세(반기납 포함) 신고 납부기한,2026.6월분(2026.1~6월분),2026-07-10');
+  Lines.Add('8,원천세 반기별 납부 신청기한,2026.하반기분,2026-06-30');
+  Lines.Add('9,간이지급명세서(거주자의 사업소득) 제출기한,2026년 5월 지급분,2026-06-30');
+  Lines.Add('10,일용근로소득지급명세서 제출,2026.5월 지급분,2026-06-30');
+  Lines.Add('11,"개별소비세(석유류, 담배 제외) 신고 납부",2026.4~6월분,2026-07-27');
+  Lines.SaveToFile(FileName, TEncoding.GetEncoding(949));
+  Same(ImportTaxDays(Store, FileName), 11, 'tax days read');
+  Same(ImportTaxDays(Store, FileName), 11, 'tax days read again');
+  var TaxDays := TaxDaysOf(Store);
+  Same(Length(TaxDays), 11, 'not twice');
+  Check((TaxDays[0].Day = '2026-02-10') and (TaxDays[0].Period = '2025년 귀속'), 'in the order of the days');
+
+  var Calendar := autofree TWorkCalendar.Create(Store, Business.Id);
+  var Due := DeadlinesOf(Business, vtGeneral, '2026-05-20', Calendar, TaxDays, whNone);
+  Same(Length(Due), 3, 'without wages');
+  Check((Due[0].Day = '2026-06-01') and (Due[1].Day = '2026-07-28'), 'the published day is later: ' + Due[1].Day);
+  Due := DeadlinesOf(Business, vtGeneral, '2026-05-20', Calendar, TaxDays, whMonthly);
+  Same(Length(Due), 6, 'with wages');
+  Check((Due[1].Day = '2026-06-10') and (Due[1].Caption = '원천세 신고(2026.5월분)'), 'withheld tax: ' + Due[1].Caption);
+  Check((Due[2].Day = '2026-06-30') and (Due[2].Caption = '지급명세서 제출(사업·일용)'), 'one line a day: ' + Due[2].Caption);
+  Due := DeadlinesOf(Business, vtGeneral, '2026-05-20', Calendar, TaxDays, whHalfYearly);
+  Same(Length(Due), 5, 'twice a year');
+  Check(Due[2].Day = '2026-07-10', 'withheld tax of half a year');
+  Same(Length(TaxDaysFor(TaxDays, vtExempt, whNone)), 2, 'of an exempt business');
+
+  SaveWithholding(Store, Business.Id, whMonthly);
+  Check(WithholdingOf(Store, Business.Id) = whMonthly, 'withholding is kept');
+  Same(Length(DashboardOf(Store, Ledger, 2026, '2026-05-20').Deadlines), 6, 'on the dashboard');
+
+  { a later file takes the place of the days it covers }
+  Lines.Clear;
+  Lines.Add('순번,세무내용,비고,세무일정(년월일)');
+  Lines.Add('1,원천세 신고 납부기한,2026.6월분,2026-07-10');
+  Lines.Add('2,2026.1기 부가가치세 확정신고 납부,2026.1~6월분,2026-07-27');
+  Lines.SaveToFile(FileName, TEncoding.UTF8);
+  Same(ImportTaxDays(Store, FileName), 2, 'a later file, in UTF-8');
+  Same(Length(TaxDaysOf(Store)), 11, 'the two of those days replaced, the others kept');
+
+  Lines.Text := '날짜,금액' + sLineBreak + '2026-01-01,1000';
+  Lines.SaveToFile(FileName);
+  Refused('a file of something else', procedure begin ImportTaxDays(Store, FileName); end);
+  Lines.Text := '순번,세무내용,비고,세무일정(년월일)' + sLineBreak + '1,원천세 신고 납부기한,,언젠가';
+  Lines.SaveToFile(FileName, TEncoding.UTF8);
+  Refused('a tax day without a day', procedure begin ImportTaxDays(Store, FileName); end);
+end;
+
+procedure SetIndustry(AStore: TLedgerStore; ALedgerId: Int64; const ACode: string);
+begin
+  AStore.Exec('UPDATE ledger SET industry_code = :code WHERE id = :id', ['code', ACode, 'id', ALedgerId]);
+end;
+
+{ the amounts were reckoned by hand from the articles }
+procedure TestIncomeTax;
+begin
+  { article 55's own sums at the edges }
+  Same(IncomeTaxOn(14000000), 840000, 'tax of the first step');
+  Same(IncomeTaxOn(50000000), 6240000, 'second step');
+  Same(IncomeTaxOn(88000000), 15360000, 'third step');
+  Same(IncomeTaxOn(150000000), 37060000, 'fourth step');
+  Same(IncomeTaxOn(300000000), 94060000, 'fifth step');
+  Same(IncomeTaxOn(500000000), 174060000, 'sixth step');
+  Same(IncomeTaxOn(1000000000), 384060000, 'seventh step');
+  Same(IncomeTaxOn(0), 0, 'no tax base');
+
+  Check(FindIndustry('523231', var Rate) and (Rate.Simple = 890) and (Rate.Standard = 28), 'rates of a shirt shop');
+  Check(FindIndustry('940100', Rate) and (Rate.Simple = 587) and (Rate.SimpleOver = 422) and (Rate.Standard = 72), 'of a writer');
+  Check(FindIndustry('011000', Rate) and FindIndustry('950002', Rate), 'the first and the last');
+  Check(not FindIndustry('999999', Rate) and not FindIndustry('', Rate), 'no such industry');
+
+  { by name, by an example, by the beginning of the code; what is excepted does not count }
+  Same(Length(SearchIndustries('')), 1542, 'every industry');
+  Check(SearchIndustries('전자상거래')[0].Code = '525101', 'by its name');
+  var HasNails := False;
+  for var Industry in SearchIndustries('네일') do
+    HasNails := HasNails or (Industry.Code = '930207');
+  Check(HasNails, 'by an example');
+  Check(SearchIndustries('5523')[0].Code.StartsWith('5523'), 'by the code');
+  for var Industry in SearchIndustries('커피 포장') do
+    Check(Industry.Code <> '011005', 'both words');
+  for var Industry in SearchIndustries('동물카페') do
+    Check(Industry.Code <> '552303', 'told to be elsewhere');
+  Same(Length(SearchIndustries('없는업종이름')), 0, 'nothing');
+
+  { the limit by the industry, as in the case books of the tax service and by the exceptions of the decree }
+  for var I := 0 to CaseCount - 1 do
+  begin
+    var CaseBook := CaseBookOf(I);
+    Check(FindIndustry(CaseBook.IndustryCode, Rate) and (Rate.ScaleGroup = CaseBook.ScaleGroup), 'the limit of ' + CaseBook.Industry);
+  end;
+  Check(FindIndustry('930902', Rate) and (Rate.ScaleGroup = sgIndustry), 'baths');
+  Check(FindIndustry('511111', Rate) and (Rate.ScaleGroup = sgIndustry), 'brokers of goods');
+  Check(FindIndustry('451104', Rate) and (Rate.ScaleGroup = sgTrade), 'builders of what is not to live in');
+  Check(FindIndustry('703011', Rate) and (Rate.ScaleGroup = sgIndustry), 'developers of homes');
+  Check(FindIndustry('703014', Rate) and (Rate.ScaleGroup = sgTrade), 'dealers in real estate');
+
+  var Store := autofree NewStore('incometax');
+  var Shop := NewLedger(Store, '셔츠', '2024-03-02', vtGeneral);
+  SetIndustry(Store, Shop, '523231');
+  Post(Store, Shop, '2025-05-01', 'sales', 50000000, evCard, 0);
+  Post(Store, Shop, '2026-05-01', 'sales', 100000000, evCard, 0);
+  Post(Store, Shop, '2026-05-02', 'goods', 60000000, evTaxInvoice, 0);
+  Post(Store, Shop, '2026-05-03', 'goods', 5000000, evNone, 0);
+  Post(Store, Shop, '2026-05-04', 'rent', 6000000, evTaxInvoice, 0);
+  Post(Store, Shop, '2026-05-05', 'salary', 10000000, evNone, 0);
+  Post(Store, Shop, '2026-05-06', 'supplies', 4000000, evCard, 0);
+  var Taxes := CompareFilings(Store, 2026);
+  Same(Taxes.Filings[fiBook].Income, 15000000, 'income by the book');
+  Same(Taxes.Filings[fiBook].Total, 814000, 'tax by the book');
+  Same(Taxes.Filings[fiSimpleRate].Income, 11000000, 'income by the simple rate');
+  Same(Taxes.Filings[fiSimpleRate].Penalty, 114000, 'penalty for no books');
+  Same(Taxes.Filings[fiSimpleRate].Total, 675400, 'tax by the simple rate');
+  Same(Taxes.MajorExpenses, 76000000, 'goods, rent and wages');
+  Same(Taxes.WithoutEvidence, 5000000, 'goods without evidence');
+  Same(Taxes.Filings[fiStandardRate].Income, 21200000, 'income by the standard rate');
+  Same(Taxes.Filings[fiStandardRate].Total, 2160400, 'tax by the standard rate');
+  Same(Taxes.Filings[fiAccountant].Total, 635800, 'tax by double entry');
+  Check(Taxes.HasCheapest and (Taxes.Cheapest = fiSimpleRate), 'the simple rate is the cheapest');
+  Same(Taxes.FeeLimit, 39600, 'worth a fee below');
+  var Verdict := ComparisonSheet(Taxes, 2026);
+  Check(Verdict.HeadLines[1].Contains('간편장부보다 세금이 178,200원') and Verdict.HeadLines[1].Contains('단순경비율보다 세금이 39,600원'),
+    'the accountant against both: ' + Verdict.HeadLines[1]);
+  Check(string.Join(' ', Taxes.Notes).Contains('장부로 다시 계산해'), 'a rate below the book is warned of');
+
+  { a loss carried only counts by the book, and makes it the cheapest }
+  var Plan := TaxPlanOf(Store, 2026);
+  Check((Plan.Deductions = 1500000) and (Plan.Fee = Unknown), 'before anything is entered');
+  Plan.LossCarried := 5000000;
+  Plan.Fee := 1200000;
+  SaveTaxPlan(Store, 2026, Plan);
+  Taxes := CompareFilings(Store, 2026);
+  Same(Taxes.Filings[fiBook].TaxBase, 8500000, 'loss carried by the book');
+  Same(Taxes.Filings[fiSimpleRate].Total, 675400, 'no loss carried by a rate');
+  Check(Taxes.Cheapest = fiBook, 'now the book is the cheapest');
+  Check(TaxPlanOf(Store, 2026).Fee = 1200000, 'the plan is kept');
+  Same(TaxPlanOf(Store, 2025).LossCarried, 0, 'of its year only');
+  var Sheet := ComparisonSheet(Taxes, 2026);
+  Check(Sheet.Rows[High(Sheet.Rows)].Cells[4] = Won(Taxes.Filings[fiAccountant].Total + 1200000), 'the fee in the last row');
+  Plan.LossCarried := -1;
+  Refused('a loss below zero', procedure begin SaveTaxPlan(Store, 2026, Plan); end);
+
+  { half of the income is not of the business: half of the credit and the penalty }
+  Plan := TaxPlanOf(Store, 2025);
+  Plan.OtherIncome := 11000000;
+  SaveTaxPlan(Store, 2026, Plan);
+  Taxes := CompareFilings(Store, 2026);
+  { 22,000,000 - 1,500,000: 840,000 + 975,000 }
+  Same(Taxes.Filings[fiSimpleRate].Tax, 1815000, 'with other income');
+  Same(Taxes.Filings[fiSimpleRate].Penalty, 181500, 'the penalty of the business only');
+
+  { by the last year's revenue }
+  Post(Store, Shop, '2025-06-01', 'sales', 10000000, evCard, 0);
+  Check(CompareFilings(Store, 2026).Filings[fiSimpleRate].Barred <> '', 'at 60 million no simple rate');
+  Post(Store, Shop, '2025-06-02', 'sales', 240000000, evCard, 0);
+  Taxes := CompareFilings(Store, 2026);
+  Check((Taxes.Filings[fiBook].Barred <> '') and (Taxes.Filings[fiAccountant].Credit <= 70000), 'double entry is due');
+  Same(Taxes.Filings[fiStandardRate].Income, 22600000, 'half of the standard rate');
+
+  { a small one pays no penalty; the standard income is at most 2.8 times the simple; a loss }
+  var Small := autofree NewStore('incometaxsmall');
+  Shop := NewLedger(Small, '작은 셔츠', '2024-03-02', vtGeneral);
+  SetIndustry(Small, Shop, '523231');
+  Post(Small, Shop, '2025-05-01', 'sales', 40000000, evCard, 0);
+  Post(Small, Shop, '2026-05-01', 'sales', 40000000, evCard, 0);
+  Post(Small, Shop, '2026-05-02', 'supplies', 43000000, evCard, 0);
+  Taxes := CompareFilings(Small, 2026);
+  Same(Taxes.Filings[fiSimpleRate].Penalty, 0, 'no penalty below 48 million');
+  Same(Taxes.Filings[fiStandardRate].Income, 12320000, '2.8 times the simple income');
+  Same(Taxes.Filings[fiBook].Income, -3000000, 'a loss');
+  Same(Taxes.Filings[fiBook].Total, 0, 'no tax on a loss');
+
+  { a writer over 40 million, in the first year }
+  var Writer := autofree NewStore('incometaxwriter');
+  Shop := NewLedger(Writer, '작가', '2026-01-02', vtExempt, 40, sgService);
+  SetIndustry(Writer, Shop, '940100');
+  Post(Writer, Shop, '2026-05-01', 'sales', 50000000, evNone, 0);
+  Taxes := CompareFilings(Writer, 2026);
+  Same(Taxes.Filings[fiSimpleRate].Income, 22300000, 'the lower rate over 40 million');
+  Check((Taxes.Filings[fiSimpleRate].Barred = '') and (Taxes.Filings[fiSimpleRate].Penalty = 0), 'a new business');
+  Post(Writer, Shop, '2026-06-01', 'sales', 25000000, evNone, 0);
+  Check(CompareFilings(Writer, 2026).Filings[fiSimpleRate].Barred <> '', 'this year at the limit of the books');
+  SetIndustry(Writer, Shop, '');
+  Taxes := CompareFilings(Writer, 2026);
+  Check((Taxes.Filings[fiStandardRate].Barred <> '') and (Taxes.Cheapest = fiBook), 'without an industry code');
+end;
+
+procedure TestDashboard;
+begin
+  var Store := autofree NewStore('dashboard');
+  var Ledger := NewLedger(Store, '현황', '2024-03-02', vtGeneral);
+  Post(Store, Ledger, '2025-03-10', 'sales', 1000000, evCard, 100000);
+  Post(Store, Ledger, '2025-09-10', 'sales', 7000000, evCard, 700000);
+  Post(Store, Ledger, '2026-02-10', 'sales', 1500000, evCard, 150000);
+  Post(Store, Ledger, '2026-02-11', 'goods', 400000, evTaxInvoice, 40000);
+  Post(Store, Ledger, '2026-07-01', 'sales', 3000000, evCard, 300000);
+  var Codes := ['goods', 'salary', 'rent', 'supplies', 'travel', 'fee', 'vehicle', 'freight'];
+  for var I := 0 to High(Codes) do
+    Post(Store, Ledger, '2026-08-05', Codes[I], 80000 - I * 10000, evCard, 0);
+
+  { on a day of the first half: what is entered for later is in the year, not in the comparison }
+  var Board := DashboardOf(Store, Ledger, 2026, '2026-03-20');
+  Same(Board.Revenue, 4500000, 'dashboard revenue');
+  Same(Board.Income, IncomeStatementOf(Store, Ledger, 2026).Lines[22], 'dashboard income is the form''s');
+  Same(Board.RevenueSoFar, 1500000, 'revenue so far');
+  Same(Board.RevenueBefore, 1000000, 'revenue of the same days');
+  Check(Board.RevenueChange(var Tenths) and (Tenths = 500), 'half as much again');
+  Same(Board.MonthIncome[2], 1500000, 'income of February');
+  Same(Board.MonthExpense[8], 360000, 'expenses of August');
+  Check(Board.HasVat and (Board.VatHalf = 1), 'VAT of the first half');
+  Same(Board.VatDue, 110000, 'VAT due');
+  { six by name, the rest in one, and nothing lost }
+  Same(Length(Board.Expenses), 7, 'expenses shown');
+  Check(Board.Expenses[0].Caption = '상품매입', 'the largest expense');
+  Same(Board.Expenses[0].Amount, 480000, 'the amount of the largest');
+  Same(Board.Expenses[6].Amount, 30000, 'the rest');
+  Same(Board.NextYear.Revenue, 4500000, 'revenue against next year''s limit');
+  Check(Board.NextYear.Allowed, 'next year still simplified');
+  var Days := DaySums(Store, Ledger, '2026-01-01', '2026-12-31');
+  Same(Length(Days), 4, 'days with entries');
+  Check((Days[0].Day = '2026-02-10') and (Days[0].EntryCount = 1) and (Days[0].Income = 1500000) and (Days[0].Expense = 0),
+    'a day of income');
+  Check((Days[3].Day = '2026-08-05') and (Days[3].EntryCount = 8) and (Days[3].Expense = 360000), 'a day of expenses');
+  Same(Length(DaySums(Store, Ledger, '2026-03-01', '2026-03-31')), 0, 'a month without entries');
+  Same(Length(Board.Deadlines), 3, 'deadlines within a year');
+  { 31 May 2026 is a Sunday, 25 July a Saturday }
+  Check(Board.Deadlines[0].Day = '2026-06-01', 'income tax on a Monday: ' + Board.Deadlines[0].Day);
+  Same(Board.Deadlines[0].DaysLeft, 73, 'days left');
+  Check(Board.Deadlines[1].Day = '2026-07-27', 'VAT on a Monday: ' + Board.Deadlines[1].Day);
+  var Months := MonthSheet(Store, Ledger, 2026, Board);
+  Check((Length(Months.Rows) = 13) and (Months.Rows[12].Cells[1] = '4,500,000'), 'the months sum up');
+
+  { a past year is whole; the second half's VAT }
+  Board := DashboardOf(Store, Ledger, 2025, '2026-03-20');
+  Same(Board.RevenueSoFar, 8000000, 'a past year is compared whole');
+  Check(not Board.RevenueChange(Tenths), 'nothing to compare with');
+  Same(Board.VatDue, 700000, 'VAT of the second half');
+
+  { on the day itself, and without VAT }
+  var Business := Store.BusinessOf(Store.LedgerOf(Ledger).BusinessId);
+  var Calendar := autofree TWorkCalendar.Create(Store, Business.Id);
+  Check(DeadlinesOf(Business, vtGeneral, '2026-06-01', Calendar, nil, whNone)[0].DaysLeft = 0, 'due today');
+  Check(DeadlinesOf(Business, vtExempt, '2026-01-10', Calendar, nil, whNone)[0].Day = '2026-02-10', 'the exempt report their business');
+  Check(DeadlinesOf(Business, vtSimple, '2026-01-10', Calendar, nil, whNone)[0].Day = '2026-01-26', 'simplified VAT once a year');
+  Business.OpenedOn := '2026-04-01';
+  Check(DeadlinesOf(Business, vtGeneral, '2026-04-02', Calendar, nil, whNone)[0].Day = '2026-07-27', 'no return for a year before the opening');
+
+  var Empty := NewLedger(Store, '빈 장부', '2026-01-01', vtSimple);
+  Board := DashboardOf(Store, Empty, 2026, '2026-03-20');
+  Check((Board.Revenue = 0) and (Length(Board.Expenses) = 0) and not Board.HasVat, 'an empty book');
+end;
+
+procedure TestImport;
+begin
+  var Store := autofree NewStore('import');
+  var Ledger := NewLedger(Store, '업로드', '2025-01-01', vtGeneral);
+
+  var EntryFile := Folder + 'entries.xlsx';
+  WriteEntryTemplate(Store, EntryFile);
+  begin
+    var Book := autofree TXlsxBook.Open(EntryFile);
+    var Sheet := Book.Sheet(0);
+    Sheet.Load;
+    var Put := procedure(ARow, AColumn: Integer; const AText: string)
+      begin
+        var Cell := Sheet.CellForWrite(ARow, AColumn);
+        Cell.Kind := xckStr;
+        Cell.Str := AText;
+      end;
+    { the names of the Tax Service's program: 매출, 기타(비용), 세계 }
+    var Lines := ['2026-01-05|수입|매출|상품 판매|가나상사|100,000||세금계산서', '20260106|비용|기타(비용)|수수료|다라|5500||영',
+      '2026-13-01|비용|급료|1월분|직원|100||기타', '2026-01-07|비용|없는과목|내용|곳|100||기타',
+      '2026-01-08|비용|소모품비|종이|문구점|20000|0|카드', '2026-01-05|수입|매출|상품 판매|가나상사|100000||세금계산서'];
+    for var I := 0 to High(Lines) do
+    begin
+      var Parts := Lines[I].Split(['|']);
+      for var J := 0 to High(Parts) do
+        if Parts[J] <> '' then
+          Put(I + 2, J + 2, Parts[J]);
+    end;
+    Book.Save;
+  end;
+
+  var First := ImportEntries(Store, Ledger, EntryFile);
+  Check((First.Added = 3) and (First.Failed = 2) and (First.Skipped = 1),
+    Format('imported %d, failed %d, skipped %d', [First.Added, First.Failed, First.Skipped]));
+  Same(Store.AccountTotal(Ledger, 2026, 'sales'), 100000, 'imported sale');
+  Same(Store.Number('SELECT SUM(vat) FROM entry', []), 10000, 'its tax; a tax of 0 that was written stays');
+  var Again := ImportEntries(Store, Ledger, EntryFile);
+  Check(Again.Added = 0, 'the same file adds nothing');
+  begin
+    var Result := autofree TXlsxBook.Open(EntryFile);
+    Result.Sheet(0).Load;
+    var Cell := Result.Sheet(0).FindCell(4, 1);
+    var Text := if Cell.Kind = xckShared then Result.SharedString(Cell.Int) else Cell.Str;
+    Check(Text.StartsWith('입력실패 : '), 'the file says why: ' + Text);
+  end;
+
+  var PartnerFile := Folder + 'partners.xlsx';
+  WritePartnerTemplate(PartnerFile);
+  begin
+    var Book := autofree TXlsxBook.Open(PartnerFile);
+    Book.Sheet(0).Load;
+    for var I := 0 to 2 do
+    begin
+      var Cell := Book.Sheet(0).CellForWrite(I + 2, 2);
+      Cell.Kind := xckStr;
+      Cell.Str := if I = 2 then '나머지' else '가나상사';
+    end;
+    Book.Save;
+  end;
+  var Partners := ImportPartners(Store, PartnerFile);
+  Check((Partners.Added = 2) and (Partners.Failed = 1), 'imported partners');
+end;
+
+{ ---- many entries at once, files, books ---- }
+
+function Written(AStore: TLedgerStore; ALedger: Int64; const ADay, AAccount, ADescription, APartner: string; AAmount, AVat: Int64;
+  AEvidence: TEvidence): Int64;
+begin
+  var Entry := Default(TEntry);
+  Entry.LedgerId := ALedger;
+  Entry.EntryDate := ADay;
+  Entry.AccountCode := AAccount;
+  Entry.Kind := AccountOf(AAccount).Kind;
+  Entry.Description := ADescription;
+  Entry.PartnerName := APartner;
+  Entry.Amount := AAmount;
+  Entry.Vat := AVat;
+  Entry.Evidence := AEvidence;
+  AStore.SaveEntry(Entry);
+  Result := Entry.Id;
+end;
+
+procedure TestVouchers;
+begin
+  var Store := autofree NewStore('vouchers');
+  var Ledger := NewLedger(Store, 'vouchers', '2020-01-01', vtGeneral);
+  var Paper := Written(Store, Ledger, '2026-03-02', 'supplies', '복사 용지', '문구점', 11000, 0, evNone);
+  var Ink := Written(Store, Ledger, '2026-03-03', 'supplies', '잉크', '문구점', 20000, 2000, evCard);
+  var Change := TEntryChange.Nothing;
+  Check(Change.IsNothing, 'nothing to change');
+  Change.Evidence := Ord(evCashReceipt);
+  Change.AccountCode := 'advertising';
+  ChangeEntries(Store, [Paper, Ink], Change);
+  Check((Store.EntryOf(Paper).Amount = 10000) and (Store.EntryOf(Paper).Vat = 1000), 'the sum is divided when evidence with a tax comes');
+  Check((Store.EntryOf(Ink).Amount = 20000) and (Store.EntryOf(Ink).Vat = 2000), 'a tax that was written stays');
+  Check(Store.EntryOf(Ink).AccountCode = 'advertising', 'account of many');
+  Change := TEntryChange.Nothing;
+  Change.Evidence := Ord(evNone);
+  ChangeEntries(Store, [Ink], Change);
+  Check((Store.EntryOf(Ink).Amount = 22000) and (Store.EntryOf(Ink).Vat = 0), 'without evidence the tax is part of the price');
+
+  { one that cannot be changed keeps all as they were }
+  Store.CloseYear(Ledger, 2025, False);
+  var Old := Written(Store, Ledger, '2025-12-30', 'supplies', '작년 것', '', 5000, 0, evNone);
+  Store.CloseYear(Ledger, 2025, True);
+  Change := TEntryChange.Nothing;
+  Change.ChangesPartner := True;
+  Change.PartnerName := '새 문구점';
+  Refused('a change in a closed year', procedure begin ChangeEntries(Store, [Paper, Old], Change); end);
+  Check(Store.EntryOf(Paper).PartnerName = '문구점', 'all or none');
+  Refused('deleting in a closed year', procedure begin DeleteEntries(Store, [Paper, Old]); end);
+  Same(Store.Number('SELECT COUNT(*) FROM entry', []), 3, 'none deleted');
+
+  { every month on the last day }
+  var Rent := Store.EntryOf(Written(Store, Ledger, '2026-01-31', 'rent', '가게 임차료', '건물주', 1000000, 100000, evTaxInvoice));
+  var Monthly := RecurringFrom(Rent);
+  Check((Monthly.Day = 31) and (Monthly.FirstMonth = '2026-02'), 'from the month after');
+  SaveRecurring(Store, Monthly);
+  var Due := DueEntries(Store, Ledger, '2026-04-15');
+  Same(Length(Due), 2, 'months that are due');
+  Check((Due[0].Entry.EntryDate = '2026-02-28') and (Due[1].Entry.EntryDate = '2026-03-31'), 'the last day of a month');
+  Due[1].Entry.Amount := 1200000;
+  Same(PostEntries(Store, Due), 2, 'posted');
+  Same(Length(DueEntries(Store, Ledger, '2026-04-15')), 0, 'not twice');
+  Same(Store.AccountTotal(Ledger, 2026, 'rent'), 3200000, 'with the amount that was corrected');
+  Store.DeleteEntry(Store.Number('SELECT entry_id FROM recurring_done WHERE month = :month', ['month', '2026-03']));
+  Same(Length(DueEntries(Store, Ledger, '2026-04-15')), 1, 'a deleted entry is due again');
+  SkipEntries(Store, DueEntries(Store, Ledger, '2026-04-15'));
+  Same(Length(DueEntries(Store, Ledger, '2026-04-15')), 0, 'passed over');
+
+  Monthly.EveryMonths := 3;
+  Monthly.LastMonth := '2026-08';
+  SaveRecurring(Store, Monthly);
+  Same(Length(RecurringsOf(Store, Ledger)), 1, 'changed, not added');
+  Due := DueEntries(Store, Ledger, '2026-12-31');
+  Check((Length(Due) = 2) and (Due[0].Month = '2026-05') and (Due[1].Month = '2026-08'), 'every three months until the end');
+  Monthly.LastMonth := '2026-01';
+  Refused('an end before the start', procedure begin SaveRecurring(Store, Monthly); end);
+  Monthly.LastMonth := '2026-13';
+  Refused('no such month', procedure begin SaveRecurring(Store, Monthly); end);
+  Store.CloseYear(Ledger, 2026, True);
+  Same(Length(DueEntries(Store, Ledger, '2026-12-31')), 0, 'nothing for a closed year');
+  Store.CloseYear(Ledger, 2026, False);
+  DeleteRecurring(Store, Monthly.Id);
+  Same(Store.Number('SELECT COUNT(*) FROM recurring_done', []), 0, 'its months go with it');
+  Same(Store.AccountTotal(Ledger, 2026, 'rent'), 2000000, 'its entries stay');
+end;
+
+procedure TestAttachments;
+begin
+  var Store := autofree NewStore('files');
+  var Ledger := NewLedger(Store, 'files', '2020-01-01', vtGeneral);
+  var Paper := Written(Store, Ledger, '2026-03-02', 'supplies', '복사 용지', '문구점', 10000, 1000, evCard);
+  var Ink := Written(Store, Ledger, '2026-03-03', 'supplies', '잉크', '잉크 가게', 20000, 2000, evCard);
+  var Content: TBytes := nil;
+  for var I := 0 to 299 do
+    Content := Content + [Byte(I)];
+  TFile.WriteAllBytes(Folder + 'receipt.jpg', Content);
+  TFile.WriteAllBytes(Folder + 'program.exe', Content);
+  TFile.WriteAllBytes(Folder + 'empty.pdf', nil);
+  AttachFile(Store, Paper, Folder + 'receipt.jpg');
+  Refused('a program', procedure begin AttachFile(Store, Paper, Folder + 'program.exe'); end);
+  Refused('an empty file', procedure begin AttachFile(Store, Paper, Folder + 'empty.pdf'); end);
+  Refused('a file that is not there', procedure begin AttachFile(Store, Paper, Folder + 'nothing.pdf'); end);
+  var Files := AttachmentsOf(Store, Paper);
+  Check((Length(Files) = 1) and (Files[0].FileName = 'receipt.jpg') and Files[0].IsPicture and (Files[0].Size = 300), 'attached');
+  var Back := ContentOf(Store, Files[0].Id);
+  Check((Length(Back) = 300) and CompareMem(@Back[0], @Content[0], 300), 'the same bytes come back');
+
+  var Filter := TEntryFilter.Everything;
+  Filter.WithoutFile := True;
+  var Sheet := LedgerSheet(Store, Ledger, '2026-01-01', '2026-12-31', Filter, True);
+  Check((Length(Sheet.Rows) = 2) and (Sheet.Rows[0].Key = Ink), 'those without a file');
+  Sheet := LedgerSheet(Store, Ledger, '2026-01-01', '2026-12-31', TEntryFilter.Everything, True);
+  Check(Sheet.Rows[0].Cells[High(Sheet.Columns)] = '1', 'the number of files');
+
+  Store.CloseYear(Ledger, 2026, True);
+  AttachFile(Store, Ink, Folder + 'receipt.jpg');
+  Refused('losing a file of a closed year', procedure begin DeleteAttachment(Store, Files[0].Id); end);
+  Store.CloseYear(Ledger, 2026, False);
+  Store.DeleteEntry(Paper);
+  Same(Store.Number('SELECT COUNT(*) FROM attachment', []), 1, 'the files go with the entry');
+end;
+
+procedure TestBooks;
+begin
+  var Store := autofree NewStore('books');
+  var Ledger := NewLedger(Store, 'books', '2020-01-01', vtGeneral);
+  Written(Store, Ledger, '2025-02-10', 'sales', '작년 매출', '가나', 80000, 8000, evTaxInvoice);
+  Written(Store, Ledger, '2025-11-10', 'sales', '작년 늦은 매출', '가나', 500000, 50000, evTaxInvoice);
+  Written(Store, Ledger, '2026-01-10', 'sales', '매출 1', '가나', 100000, 10000, evTaxInvoice);
+  Written(Store, Ledger, '2026-02-10', 'sales', '매출 2', '다라', 200000, 20000, evTaxInvoice);
+  Written(Store, Ledger, '2026-02-11', 'supplies', '용지', '가나', 30000, 3000, evCard);
+  Written(Store, Ledger, '2026-02-12', 'supplies', '테이프', '', 5000, 0, evNone);
+
+  var Book := AccountBook(Store, Ledger, '2026-02-01', '2026-02-28', 'sales');
+  Check((Book.Rows[0].Cells[5] = '100,000') and (Book.Rows[1].Cells[5] = '300,000'), 'the sum goes on from the months before');
+  Check(Book.Rows[High(Book.Rows)].Cells[3] = '200,000', 'the sum of the period');
+
+  var Partners := PartnerTotals(Store, Ledger, '2026-01-01', '2026-12-31');
+  Same(Length(Partners.Rows), 4, 'three partners and the sum');
+  Check((Partners.Rows[0].Cells[0] = '가나') and (Partners.Rows[0].Cells[2] = '100,000') and
+    (Partners.Rows[0].Cells[5] = '30,000') and (Partners.Rows[2].Cells[0] = NoPartner), 'sold and bought');
+  Check((Partners.Rows[3].Cells[2] = '300,000') and (Partners.Rows[3].Cells[5] = '35,000'), 'of all');
+  var OfOne := PartnerBook(Store, Ledger, '2026-01-01', '2026-12-31', '가나');
+  Check((Length(OfOne.Rows) = 3) and (OfOne.Rows[2].Cells[3] = '110,000') and (OfOne.Rows[2].Cells[5] = '33,000'), 'one partner');
+
+  var Months := ProfitByMonth(Store, Ledger, 2026);
+  var Last := Months.Rows[High(Months.Rows)];
+  Check((Last.Cells[1] = '100,000') and (Last.Cells[2] = '165,000') and (Last.Cells[13] = '265,000'), 'profit by month');
+  Check((Months.Columns[2].Drill = 'period:2') and (Months.Rows[0].Drill = 'account:sales'), 'where a number leads');
+
+  var Years := YearComparison(Store, Ledger, 2026, '2026-06-30');
+  Check((Years.Rows[0].Cells[1] = '300,000') and (Years.Rows[0].Cells[2] = '80,000') and (Years.Rows[0].Cells[4] = '275.0%'),
+    'compared for the same days');
+  Check(YearComparison(Store, Ledger, 2026, '2027-02-01').Rows[0].Cells[2] = '580,000', 'a whole year');
+
+  Check(TDrill.Read('account:sales|days:2025-01-01~2025-06-30', var Drill) and (Drill.First = '2025-01-01') and
+    (Drill.Last = '2025-06-30') and (Drill.Filter.AccountCode = 'sales') and (Drill.Period = -1), 'marks are read');
+  Check(TDrill.Read('period:17|kinds:12|evidence:5', Drill) and (Drill.Period = 17) and
+    (Drill.Filter.Kinds = [ekExpense, ekAssetBuy]) and (Drill.Filter.Evidence = 5), 'more marks');
+  Check(not TDrill.Read('|', Drill), 'no marks');
+
+  var Filter := TEntryFilter.Everything;
+  Check(Filter.IsEverything, 'no condition');
+  Filter.PartnerName := '가나';
+  Filter.LowAmount := 100000;
+  var Sheet := LedgerSheet(Store, Ledger, '2026-01-01', '2026-12-31', Filter, False);
+  Check((Length(Sheet.Rows) = 2) and (Sheet.Rows[1].Cells[4] = '100,000'), 'partner and amount');
+  Check(Filter.Caption = '거래처 가나, 100,000원 이상', Filter.Caption);
+  Filter := TEntryFilter.Everything;
+  Filter.Evidence := Ord(evNone);
+  Same(Length(LedgerSheet(Store, Ledger, '2026-01-01', '2026-12-31', Filter, False).Rows), 2, 'by evidence');
+end;
+
+procedure TestSubAccounts;
+begin
+  var Store := autofree NewStore('accounts');
+  var Ledger := NewLedger(Store, 'accounts', '2020-01-01', vtGeneral);
+  Same(Length(SubAccounts(Store)), 4, 'the usual ones are there');
+  Check(ChoiceNamed(Store, '통신비', ekExpense, var Phone) and (Phone.AccountCode = 'other_expense'), 'found by its name');
+  Check(not ChoiceNamed(Store, '통신비', ekIncome, var Wrong), 'not of the other kind');
+
+  var Fuel := Default(TSubAccount);
+  Fuel.AccountCode := 'vehicle';
+  Fuel.SubName := ' 유류비 ';
+  SaveSubAccount(Store, Fuel);
+  Check((Fuel.Id <> 0) and (Fuel.SubName = '유류비'), 'added');
+  var Twin := Fuel;
+  Twin.Id := 0;
+  Refused('the same name', procedure begin SaveSubAccount(Store, Twin); end);
+  Twin.SubName := '접대비';
+  Refused('a name of the notice', procedure begin SaveSubAccount(Store, Twin); end);
+  Twin.SubName := '상각';
+  Twin.AccountCode := DepreciationAccount;
+  Refused('below depreciation', procedure begin SaveSubAccount(Store, Twin); end);
+
+  var Entry := Store.EntryOf(Written(Store, Ledger, '2026-02-03', 'vehicle', '주유', '주유소', 50000, 0, evCard));
+  Entry.SubId := Fuel.Id;
+  Store.SaveEntry(Entry);
+  Check(Store.EntryOf(Entry.Id).AccountCaption = '유류비', 'an entry has its name');
+  Written(Store, Ledger, '2026-02-04', 'vehicle', '세차', '세차장', 20000, 0, evCard);
+  var Bill := Store.EntryOf(Written(Store, Ledger, '2026-03-05', 'other_expense', '전화 요금', '통신사', 30000, 0, evCard));
+  Bill.SubId := Fuel.Id;
+  Refused('one of another account', procedure begin Store.SaveEntry(Bill); end);
+  Bill.SubId := Phone.SubId;
+  Store.SaveEntry(Bill);
+
+  { the forms know only the accounts of the notice }
+  var Statement := ExpenseStatementOf(Store, Ledger, 2026);
+  Check((Statement.Lines[32] = 70000) and (Statement.Lines[39] = 30000) and (Statement.Lines[40] = 100000), 'the forms count both');
+
+  var Months := ProfitByMonth(Store, Ledger, 2026);
+  var Whole := -1;
+  for var I := 0 to High(Months.Rows) do
+    if Months.Rows[I].Cells[0] = '차량유지비' then
+      Whole := I;
+  Check((Whole >= 0) and (Months.Rows[Whole].Cells[2] = '70,000') and (Months.Rows[Whole + 1].Cells[0] = '- 유류비') and
+    (Months.Rows[Whole + 1].Cells[2] = '50,000'), 'a part below its account');
+  Check(Months.Rows[High(Months.Rows)].Cells[13] = '△100,000', 'and counted once');
+  Check(TDrill.Read(Months.Rows[Whole + 1].Drill, var Drill) and (Drill.Filter.SubId = Fuel.Id) and
+    (Drill.Filter.AccountCode = 'vehicle') and (Drill.Filter.Caption = '유류비'), 'it leads to its entries');
+  Same(Length(LedgerSheet(Store, Ledger, '2026-01-01', '2026-12-31', Drill.Filter, False).Rows), 2, 'which are found');
+  var Years := YearComparison(Store, Ledger, 2026, '2026-12-31');
+  Check(Years.Rows[High(Years.Rows)].Cells[1] = '△100,000', 'also beside the year before');
+  var Book := AccountBook(Store, Ledger, '2026-01-01', '2026-12-31', 'vehicle', Fuel.Id, Fuel.SubName);
+  Check((Book.Title = '계정별 원장 - 유류비') and (Book.Rows[High(Book.Rows)].Cells[3] = '50,000'), 'a book of its own');
+
+  Refused('deleting one with entries', procedure begin DeleteSubAccount(Store, Fuel.Id); end);
+  Fuel.AccountCode := 'travel';
+  Refused('moving one with entries', procedure begin SaveSubAccount(Store, Fuel); end);
+  Fuel.AccountCode := 'vehicle';
+  Fuel.SubName := '기름값';
+  SaveSubAccount(Store, Fuel);
+  Check(Store.EntryOf(Entry.Id).AccountCaption = '기름값', 'a new name');
+
+  { hidden ones are offered only to what has them }
+  var Count := Length(AccountChoices(Store, [ekExpense]));
+  ChoiceNamed(Store, '기름값', ekExpense, var Choice);
+  HideAccount(Store, Choice, True);
+  ChoiceNamed(Store, '기부금', ekExpense, Choice);
+  HideAccount(Store, Choice, True);
+  Same(Length(AccountChoices(Store, [ekExpense])), Count - 2, 'hidden');
+  Same(Length(AccountChoices(Store, [ekExpense], 'vehicle', Fuel.Id)), Count - 1, 'but the chosen one');
+
+  { every month and by a rule, until it is deleted }
+  var Monthly := RecurringFrom(Store.EntryOf(Bill.Id));
+  SaveRecurring(Store, Monthly);
+  Check(RecurringsOf(Store, Ledger)[0].Entry.AccountCaption = '통신비', 'every month');
+  PostEntries(Store, DueEntries(Store, Ledger, '2026-04-30'));
+  Same(Store.Number('SELECT COUNT(*) FROM entry WHERE sub_id = :id', ['id', Phone.SubId]), 2, 'posted under it');
+  var Rule := Default(TRule);
+  Rule.LedgerId := Ledger;
+  Rule.SourceKind := AnySource;
+  Rule.Pattern := '학원';
+  ChoiceNamed(Store, '교육비', ekExpense, Choice);
+  Rule.Decision.Kind := ekExpense;
+  Rule.Decision.AccountCode := Choice.AccountCode;
+  Rule.Decision.SubId := Choice.SubId;
+  SaveRule(Store, Rule);
+  Check(DecisionText(RulesOf(Store, Ledger)[0].Decision) = '교육비', 'by a rule');
+  DeleteSubAccount(Store, Choice.SubId);
+  Check(DecisionText(RulesOf(Store, Ledger)[0].Decision) = '기타비용', 'then its account');
+
+  var Change := TEntryChange.Nothing;
+  Change.AccountCode := 'supplies';
+  ChangeEntries(Store, [Entry.Id], Change);
+  Check(Store.EntryOf(Entry.Id).AccountCaption = '소모품비', 'another account takes it away');
+end;
+
+begin
+  Folder := ExtractFilePath(ParamStr(0)) + '..' + PathDelim + 'out' + PathDelim + 'enginetest' + PathDelim;
+  ForceDirectories(Folder);
+  try
+    TestPlain;
+    TestDepreciation;
+    TestManual;
+    TestWholesaler;
+    TestMaker;
+    TestCaseBooks;
+    TestCarriedAssets;
+    TestRules;
+    TestProtection;
+    TestChecks;
+    TestSheets;
+    TestDashboard;
+    TestDaysOff;
+    TestTaxDays;
+    TestIncomeTax;
+    TestVouchers;
+    TestAttachments;
+    TestBooks;
+    TestSubAccounts;
+    TestImport;
+    RunInboxTests(Folder, @Check, @Refused);
+  except
+    on E: Exception do
+      Check(False, 'stopped by ' + E.ClassName + ': ' + E.Message);
+  end;
+  WriteLn(Passed, ' passed, ', Failed, ' failed');
+  if Failed > 0 then
+    Halt(1);
+end.

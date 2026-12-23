@@ -1,0 +1,102 @@
+format 1
+
+form RuleWindow: TRuleWindow {
+  Width = 720
+  Height = 580
+  Caption = "분류 규칙"
+  BorderStyle = bsDialog
+  StartPosition = spScreenCenter
+  RuleGrid: TGrid {
+    Bounds = (16, 16, 580, 368)
+    BorderEdges = [beTop, beBottom, beLeft, beRight]
+    Options = [goReadOnly, goColResize, goGridLines]
+    SelectionMode = smRow
+    OnSelectionChanged = SelectionChanged
+  }
+  NewButton: TButton {
+    Bounds = (608, 16, 96, 28)
+    Caption = "추가(&N)"
+    OnClick = NewClick
+  }
+  DeleteButton: TButton {
+    Bounds = (608, 52, 96, 28)
+    Caption = "삭제(&D)"
+    OnClick = DeleteClick
+  }
+  PatternEditLabel: TLabel {
+    Bounds = (16, 405, 34, 15)
+    Caption = "이름"
+  }
+  PatternEdit: TEdit {
+    Bounds = (92, 400, 252, 24)
+    TabOrder = 3
+  }
+  WholeComboLabel: TLabel {
+    Bounds = (376, 405, 34, 15)
+    Caption = "비교"
+  }
+  WholeCombo: TComboBox {
+    Bounds = (452, 400, 252, 24)
+    TabOrder = 4
+  }
+  SourceComboLabel: TLabel {
+    Bounds = (16, 437, 58, 15)
+    Caption = "결제수단"
+  }
+  SourceCombo: TComboBox {
+    Bounds = (92, 432, 252, 24)
+    TabOrder = 5
+  }
+  DirectionComboLabel: TLabel {
+    Bounds = (376, 437, 34, 15)
+    Caption = "방향"
+  }
+  DirectionCombo: TComboBox {
+    Bounds = (452, 432, 252, 24)
+    TabOrder = 6
+  }
+  TreatmentComboLabel: TLabel {
+    Bounds = (16, 469, 34, 15)
+    Caption = "처리"
+  }
+  TreatmentCombo: TComboBox {
+    Bounds = (92, 464, 252, 24)
+    TabOrder = 7
+    OnChange = TreatmentChange
+  }
+  VatComboLabel: TLabel {
+    Bounds = (376, 469, 46, 15)
+    Caption = "부가세"
+  }
+  VatCombo: TComboBox {
+    Bounds = (452, 464, 252, 24)
+    TabOrder = 8
+  }
+  PartnerEditLabel: TLabel {
+    Bounds = (16, 501, 46, 15)
+    Caption = "거래처"
+  }
+  PartnerEdit: TEdit {
+    Bounds = (92, 496, 252, 24)
+    TabOrder = 9
+  }
+  Footer: TPanel {
+    Height = 52
+    TabOrder = 10
+    Align = alBottom
+    BorderEdges = [beTop]
+    SaveButton: TButton {
+      Bounds = (504, 12, 96, 28)
+      Caption = "저장(&S)"
+      Default = true
+      Variant = bvPrimary
+      OnClick = SaveClick
+    }
+    CancelButton: TButton {
+      Bounds = (608, 12, 96, 28)
+      Cancel = true
+      Caption = "닫기"
+      ModalResult = 2
+    }
+  }
+}
