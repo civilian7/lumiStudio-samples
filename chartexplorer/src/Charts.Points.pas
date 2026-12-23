@@ -178,13 +178,12 @@ end;
 
 procedure DrawBeeswarm(Chart: TChart; Data: TChartData);
 begin
-  { thirty years, ten to a group }
-  var Means := Data.Numbers('yearlyMean');
-  Chart.Figure.AddBeeswarm(Positions(3), [Copy(Means, 0, 10), Copy(Means, 10, 10), Copy(Means, 20, 10)], '연평균 기온');
+  var Species := Data.Texts('species');
+  Chart.Figure.AddBeeswarm(Positions(Length(Species)), Data.Grid('beakLength'), '부리 길이');
 
   Chart.Figure.Layout.XAxis.AxisType := cpatCategory;
-  Chart.Figure.Layout.XAxis.Categories := ['1996~2005년', '2006~2015년', '2016~2025년'];
-  Chart.Figure.Layout.YAxis.LabelFormat := '{value}°C';
+  Chart.Figure.Layout.XAxis.Categories := Species;
+  Chart.Figure.Layout.YAxis.Title := 'mm';
 end;
 
 procedure DrawSplom(Chart: TChart; Data: TChartData);
@@ -218,7 +217,7 @@ begin
   List.Add('2차원 밀도: 간헐천의 분출', 'DrawDensity', 'old-faithful', DrawDensity);
   List.Add('상자 그림: 펭귄의 몸무게', 'DrawBoxPlot', 'penguins', DrawBoxPlot);
   List.Add('바이올린: 펭귄의 날개 길이', 'DrawViolin', 'penguins', DrawViolin);
-  List.Add('벌떼: 서울의 연평균 기온', 'DrawBeeswarm', 'seoul-climate', DrawBeeswarm);
+  List.Add('벌떼: 펭귄의 부리 길이', 'DrawBeeswarm', 'penguins', DrawBeeswarm);
   List.Add('산점도 행렬: 붓꽃', 'DrawSplom', 'iris', DrawSplom);
   List.Add('평행 좌표: 1970~82년 일본 차', 'DrawParallelCoords', 'cars', DrawParallelCoords);
   List.Add('평행 범주: 타이태닉 승객', 'DrawParallelCategories', 'titanic', DrawParallelCategories);

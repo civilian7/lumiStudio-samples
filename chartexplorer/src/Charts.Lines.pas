@@ -216,7 +216,6 @@ begin
 
   Chart.Figure.Layout.XAxis.SetRange(1990, 2025);
   Chart.Figure.Layout.XAxis.TickFormat := '0';
-  Chart.Figure.Layout.YAxis.SetRange(0, 700);
   Chart.Figure.Layout.YAxis.Title := 'TWh';
 end;
 

@@ -63,7 +63,7 @@ const
 begin
   FDataFolder := TPath.Combine(TPath.GetDirectoryName(ParamStr(0)), 'data');
 
-  { --render=<folder>: every chart to a PNG there, then quit (the sample's check) }
+  { --render=<folder>: every chart to a PNG and an SVG there, then quit (tools\verify_charts.py reads them) }
   if ParamStr(1).StartsWith(RENDER_OPTION) then
   begin
     RenderAll(ParamStr(1).Substring(Length(RENDER_OPTION)));
@@ -151,6 +151,7 @@ begin
       DrawEntry(Entries[I], Data);
       Chart.SetBounds(0, 0, 880, 560);
       Chart.SaveToPng(Target + '.png');
+      Chart.SaveToSvg(Target + '.svg');
     except
       on E: Exception do
         TFile.WriteAllText(Target + '.error.txt', E.ClassName + ': ' + E.Message);

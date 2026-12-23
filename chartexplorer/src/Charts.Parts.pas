@@ -122,13 +122,10 @@ end;
 
 procedure DrawSankey(Chart: TChart; Data: TChartData);
 begin
-  { kinds of power on the left, countries on the right, a link for every amount; oil, the smallest, is left out }
+  { kinds of power on the left, countries on the right, a link for every amount }
   var Kinds := Data.Texts('kinds');
   var Countries := Data.Texts('countries');
   var Amounts := Data.Grid('amounts');
-  Delete(Kinds, 2, 1);
-  Delete(Amounts, 2, 1);
-
   var Sources: TNumbers := [];
   var Targets: TNumbers := [];
   var Flows: TNumbers := [];

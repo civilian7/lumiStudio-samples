@@ -45,7 +45,7 @@ begin
   Chart.Figure.Layout.XAxis.AxisType := cpatCategory;
   Chart.Figure.Layout.XAxis.Categories := ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'];
   Chart.Figure.Layout.YAxis.LabelFormat := '{value}mm';
-  Chart.Figure.Layout.YAxisRight.Title := '°C';
+  Chart.Figure.Layout.YAxisRight.LabelFormat := '{value}°C';
 end;
 
 procedure DrawTopAxis(Chart: TChart; Data: TChartData);

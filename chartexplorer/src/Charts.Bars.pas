@@ -181,7 +181,6 @@ begin
   Chart.Figure.AddWaterfall(Positions(Length(Items)), Data.Numbers('amounts'));
 
   NameAxis(Chart.Figure.Layout.XAxis, Items);
-  Chart.Figure.Layout.YAxis.SetRange(0, 4000);
   Chart.Figure.Layout.YAxis.TickFormat := '#,##0';
   Chart.Figure.Layout.YAxis.Title := '조 원';
 end;
@@ -192,7 +191,7 @@ begin
   Chart.Figure.AddPareto(Data.Numbers('total'), Data.Texts('countries'), 'CO₂ 배출량(백만 톤)');
 
   Chart.Figure.Layout.YAxis.TickFormat := '#,##0';
-  Chart.Figure.Layout.YAxisRight.Title := '누적 %';
+  Chart.Figure.Layout.YAxisRight.LabelFormat := '{value}%';
 end;
 
 procedure DrawGantt(Chart: TChart; Data: TChartData);
