@@ -33,6 +33,7 @@ uses
   InboxTests,
   ReceiptTests,
   ReaderTests,
+  CashTests,
   CaseBooks;
 {$ENDREGION}
 
@@ -761,6 +762,11 @@ begin
   Same(Length(AddedHolidays(Store)), 0, 'holiday deleted');
 
   { a file of the version before }
+  for var Added in ['credit_payment', 'cash_change', 'cash_item', 'cash_balance', 'cash_setting'] do
+    Store.Exec('DROP TABLE ' + Added, []);
+  Store.Exec('ALTER TABLE partner DROP COLUMN pay_months', []);
+  Store.Exec('ALTER TABLE partner DROP COLUMN pay_day', []);
+  Store.Exec('ALTER TABLE source DROP COLUMN in_plan', []);
   Store.Exec('DROP INDEX entry_by_sub', []);
   Store.Exec('ALTER TABLE entry DROP COLUMN sub_id', []);
   Store.Exec('ALTER TABLE rule DROP COLUMN sub_id', []);
@@ -1409,6 +1415,7 @@ begin
     RunInboxTests(Folder, @Check, @Refused);
     RunReceiptTests(Folder, @Check, @Refused);
     RunReaderTests(Folder, @Check);
+    RunCashTests(Folder, @Check, @Refused);
   except
     on E: Exception do
       Check(False, 'stopped by ' + E.ClassName + ': ' + E.Message);

@@ -1,0 +1,97 @@
+format 1
+
+form CashItemWindow: TCashItemWindow {
+  Width = 560
+  Height = 226
+  Caption = "예정"
+  BorderStyle = bsDialog
+  StartPosition = spScreenCenter
+  KindComboLabel: TLabel {
+    Bounds = (16, 25, 34, 15)
+    Caption = "종류"
+  }
+  KindCombo: TComboBox {
+    Bounds = (112, 20, 156, 24)
+    OnChange = KindChange
+  }
+  FlowComboLabel: TLabel {
+    Bounds = (288, 25, 51, 15)
+    Caption = "들고 남"
+  }
+  FlowCombo: TComboBox {
+    Bounds = (384, 20, 156, 24)
+  }
+  CaptionEditLabel: TLabel {
+    Bounds = (16, 57, 34, 15)
+    Caption = "내용"
+  }
+  CaptionEdit: TEdit {
+    Bounds = (112, 52, 428, 24)
+  }
+  DayPickerLabel: TLabel {
+    Bounds = (16, 89, 34, 15)
+    Caption = "날짜"
+  }
+  DayPicker: TDateTimePicker {
+    Bounds = (112, 84, 156, 24)
+    WeekOptions = {
+      SundayColor = 255
+      UseKoreanHolidays = true
+    }
+    ShowSpinButtons = false
+  }
+  AmountEditLabel: TLabel {
+    Bounds = (288, 89, 34, 15)
+    Caption = "금액"
+  }
+  AmountEdit: TEdit {
+    Bounds = (384, 84, 156, 24)
+    Alignment = taRightJustify
+    OnExit = AmountExit
+  }
+  EveryComboLabel: TLabel {
+    Bounds = (16, 121, 34, 15)
+    Caption = "주기"
+  }
+  EveryCombo: TComboBox {
+    Bounds = (112, 116, 156, 24)
+    OnChange = EveryChange
+  }
+  LastPickerLabel: TLabel {
+    Bounds = (288, 121, 63, 15)
+    Caption = "끝나는 달"
+  }
+  LastPicker: TDateTimePicker {
+    Bounds = (384, 116, 156, 24)
+    Format = "yyyy-MM"
+    WeekOptions = {
+      SundayColor = 255
+      UseKoreanHolidays = true
+    }
+    AllowEmpty = true
+    ShowSpinButtons = false
+  }
+  Footer: TPanel {
+    Height = 52
+    Align = alBottom
+    BorderEdges = [beTop]
+    DeleteButton: TButton {
+      Bounds = (16, 12, 96, 28)
+      Caption = "삭제(&D)"
+      OnClick = DeleteClick
+    }
+    OkButton: TButton {
+      Bounds = (340, 12, 96, 28)
+      Caption = "확인"
+      Default = true
+      Variant = bvPrimary
+      OnClick = OkClick
+    }
+    CancelButton: TButton {
+      Bounds = (444, 12, 96, 28)
+      Cancel = true
+      Caption = "취소"
+      ModalResult = 2
+    }
+  }
+}

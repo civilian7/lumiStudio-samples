@@ -1,0 +1,67 @@
+format 1
+
+form CashSettingWindow: TCashSettingWindow {
+  Width = 560
+  Height = 340
+  Caption = "자금계획 설정"
+  BorderStyle = bsDialog
+  StartPosition = spScreenCenter
+  StartPickerLabel: TLabel {
+    Bounds = (16, 25, 46, 15)
+    Caption = "시작일"
+  }
+  StartPicker: TDateTimePicker {
+    Bounds = (112, 20, 156, 24)
+    WeekOptions = {
+      SundayColor = 255
+      UseKoreanHolidays = true
+    }
+    ShowSpinButtons = false
+  }
+  KeepEditLabel: TLabel {
+    Bounds = (288, 25, 79, 15)
+    Caption = "남겨 둘 금액"
+  }
+  KeepEdit: TEdit {
+    Bounds = (384, 20, 156, 24)
+    Alignment = taRightJustify
+    OnExit = AmountExit
+  }
+  StartNote: TLabel {
+    Bounds = (112, 49, 259, 15)
+    AutoSize = false
+    Caption = "이 날보다 앞선 외상은 다 갚은 것으로 봅니다."
+  }
+  PlaceTitle: TLabel {
+    Bounds = (16, 82, 103, 15)
+    Font = {
+      Style = [fsBold]
+    }
+    Caption = "계획에 넣을 계좌"
+  }
+  PlaceGrid: TGrid {
+    Bounds = (16, 104, 524, 164)
+    BorderEdges = [beTop, beBottom, beLeft, beRight]
+    Options = [goReadOnly, goColResize, goGridLines]
+    SelectionMode = smRow
+    OnKeyDown = PlaceKeyDown
+  }
+  Footer: TPanel {
+    Height = 52
+    Align = alBottom
+    BorderEdges = [beTop]
+    OkButton: TButton {
+      Bounds = (340, 12, 96, 28)
+      Caption = "확인"
+      Default = true
+      Variant = bvPrimary
+      OnClick = OkClick
+    }
+    CancelButton: TButton {
+      Bounds = (444, 12, 96, 28)
+      Cancel = true
+      Caption = "취소"
+      ModalResult = 2
+    }
+  }
+}

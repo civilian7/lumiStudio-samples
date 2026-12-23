@@ -6,7 +6,7 @@ unit Ledger.Schema;
 interface
 
 const
-  SchemaVersion = 10;
+  SchemaVersion = 11;
 
 { the statements that make version AVersion of the version before }
 function SchemaStatements(AVersion: Integer): TArray<string>;
@@ -460,6 +460,61 @@ const
       PRIMARY KEY (month, model)) WITHOUT ROWID
     ''');
 
+  { the money ahead, and what was paid of the dealings on credit: docs/cash-plan-design.md }
+  Version11: array[0..8] of string = (
+    { without its row the plan is not used }
+    '''
+    CREATE TABLE cash_setting (
+      id        INTEGER PRIMARY KEY CHECK (id = 1),
+      starts_on TEXT NOT NULL CHECK (starts_on = date(starts_on)),
+      keep      INTEGER NOT NULL DEFAULT 0 CHECK (keep >= 0))
+    ''',
+    { of an account; without one of the cash, or of the bank when no account is registered }
+    '''
+    CREATE TABLE cash_balance (
+      id        INTEGER PRIMARY KEY,
+      source_id INTEGER REFERENCES source (id) ON DELETE CASCADE,
+      in_cash   INTEGER NOT NULL DEFAULT 0 CHECK (in_cash IN (0, 1)),
+      day       TEXT NOT NULL CHECK (day = date(day)),
+      amount    INTEGER NOT NULL,
+      CHECK (in_cash = 0 OR source_id IS NULL))
+    ''',
+    { less than zero goes out; every_months 0 is once }
+    '''
+    CREATE TABLE cash_item (
+      id           INTEGER PRIMARY KEY,
+      day          TEXT NOT NULL CHECK (day = date(day)),
+      every_months INTEGER NOT NULL DEFAULT 0 CHECK (every_months BETWEEN 0 AND 12),
+      last_month   TEXT NOT NULL DEFAULT '',
+      kind         INTEGER NOT NULL CHECK (kind BETWEEN 0 AND 8),
+      caption      TEXT NOT NULL CHECK (caption <> ''),
+      amount       INTEGER NOT NULL CHECK (amount <> 0))
+    ''',
+    { what the user made of one line of the plan: another day or amount, done, or left out }
+    '''
+    CREATE TABLE cash_change (
+      origin   INTEGER NOT NULL CHECK (origin BETWEEN 0 AND 5),
+      item_key TEXT NOT NULL,
+      day      TEXT CHECK (day = date(day)),
+      amount   INTEGER,
+      state    INTEGER NOT NULL DEFAULT 0 CHECK (state BETWEEN 0 AND 2),
+      PRIMARY KEY (origin, item_key)) WITHOUT ROWID
+    ''',
+    { no part of the entry: also for one of a closed year }
+    '''
+    CREATE TABLE credit_payment (
+      id       INTEGER PRIMARY KEY,
+      entry_id INTEGER NOT NULL REFERENCES entry (id) ON DELETE CASCADE,
+      paid_on  TEXT NOT NULL CHECK (paid_on = date(paid_on)),
+      amount   INTEGER NOT NULL CHECK (amount > 0))
+    ''',
+    'CREATE INDEX credit_payment_by_entry ON credit_payment (entry_id)',
+    { without a choice those that are not personal }
+    'ALTER TABLE source ADD COLUMN in_plan INTEGER CHECK (in_plan IN (0, 1))',
+    { when a dealing on credit is paid: so many days after it, or on a day so many months later; both 0 not known }
+    'ALTER TABLE partner ADD COLUMN pay_months INTEGER NOT NULL DEFAULT 0 CHECK (pay_months BETWEEN 0 AND 12)',
+    'ALTER TABLE partner ADD COLUMN pay_day INTEGER NOT NULL DEFAULT 0 CHECK (pay_day BETWEEN 0 AND 180)');
+
 function SchemaStatements(AVersion: Integer): TArray<string>;
 begin
   Result := nil;
@@ -493,6 +548,9 @@ begin
         Result := Result + [Statement];
     10:
       for var Statement in Version10 do
+        Result := Result + [Statement];
+    11:
+      for var Statement in Version11 do
         Result := Result + [Statement];
   end;
 end;

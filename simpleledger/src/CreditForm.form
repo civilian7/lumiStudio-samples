@@ -1,0 +1,97 @@
+format 1
+
+form CreditWindow: TCreditWindow {
+  Width = 560
+  Caption = "외상"
+  BorderStyle = bsDialog
+  StartPosition = spScreenCenter
+  DealLabel: TLabel {
+    Bounds = (16, 20, 524, 18)
+    Font = {
+      Style = [fsBold]
+    }
+    AutoSize = false
+  }
+  LeftLabel: TLabel {
+    Bounds = (16, 44, 524, 18)
+    AutoSize = false
+  }
+  DuePickerLabel: TLabel {
+    Bounds = (16, 77, 46, 15)
+    Caption = "예정일"
+  }
+  DuePicker: TDateTimePicker {
+    Bounds = (112, 72, 156, 24)
+    WeekOptions = {
+      SundayColor = 255
+      UseKoreanHolidays = true
+    }
+    ShowSpinButtons = false
+  }
+  DueButton: TButton {
+    Bounds = (288, 70, 96, 28)
+    Caption = "정하기(&S)"
+    OnClick = DueClick
+  }
+  PaymentTitle: TLabel {
+    Bounds = (16, 116, 63, 15)
+    Font = {
+      Style = [fsBold]
+    }
+    Caption = "갚은 기록"
+  }
+  PaymentGrid: TGrid {
+    Bounds = (16, 138, 524, 166)
+    BorderEdges = [beTop, beBottom, beLeft, beRight]
+    Options = [goReadOnly, goColResize, goGridLines]
+    SelectionMode = smRow
+    OnSelectionChanged = SelectionChanged
+  }
+  PaidPickerLabel: TLabel {
+    Bounds = (16, 327, 51, 15)
+    Caption = "갚은 날"
+  }
+  PaidPicker: TDateTimePicker {
+    Bounds = (80, 322, 124, 24)
+    WeekOptions = {
+      SundayColor = 255
+      UseKoreanHolidays = true
+    }
+    ShowSpinButtons = false
+  }
+  AmountEditLabel: TLabel {
+    Bounds = (220, 327, 34, 15)
+    Caption = "금액"
+  }
+  AmountEdit: TEdit {
+    Bounds = (260, 322, 112, 24)
+    Alignment = taRightJustify
+    OnExit = AmountExit
+  }
+  AddButton: TButton {
+    Bounds = (388, 320, 77, 28)
+    Caption = "적기(&N)"
+    OnClick = AddClick
+  }
+  DeleteButton: TButton {
+    Bounds = (468, 320, 76, 28)
+    Caption = "삭제(&D)"
+    OnClick = DeleteClick
+  }
+  Footer: TPanel {
+    Height = 52
+    Align = alBottom
+    BorderEdges = [beTop]
+    EntryButton: TButton {
+      Bounds = (16, 12, 116, 28)
+      Caption = "거래 열기(&E)..."
+      OnClick = EntryClick
+    }
+    CloseButton: TButton {
+      Bounds = (444, 12, 96, 28)
+      Cancel = true
+      Caption = "닫기"
+      ModalResult = 2
+    }
+  }
+}

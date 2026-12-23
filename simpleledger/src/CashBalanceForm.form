@@ -1,0 +1,60 @@
+format 1
+
+form CashBalanceWindow: TCashBalanceWindow {
+  Width = 560
+  Height = 194
+  Caption = "잔액 적기"
+  BorderStyle = bsDialog
+  StartPosition = spScreenCenter
+  PlaceComboLabel: TLabel {
+    Bounds = (16, 25, 51, 15)
+    Caption = "있는 곳"
+  }
+  PlaceCombo: TComboBox {
+    Bounds = (112, 20, 428, 24)
+    OnChange = PlaceChange
+  }
+  DayPickerLabel: TLabel {
+    Bounds = (16, 57, 34, 15)
+    Caption = "날짜"
+  }
+  DayPicker: TDateTimePicker {
+    Bounds = (112, 52, 156, 24)
+    WeekOptions = {
+      SundayColor = 255
+      UseKoreanHolidays = true
+    }
+    ShowSpinButtons = false
+  }
+  AmountEditLabel: TLabel {
+    Bounds = (288, 57, 34, 15)
+    Caption = "잔액"
+  }
+  AmountEdit: TEdit {
+    Bounds = (384, 52, 156, 24)
+    Alignment = taRightJustify
+    OnExit = AmountExit
+  }
+  KnownLabel: TLabel {
+    Bounds = (112, 89, 428, 18)
+    AutoSize = false
+  }
+  Footer: TPanel {
+    Height = 52
+    Align = alBottom
+    BorderEdges = [beTop]
+    OkButton: TButton {
+      Bounds = (340, 12, 96, 28)
+      Caption = "확인"
+      Default = true
+      Variant = bvPrimary
+      OnClick = OkClick
+    }
+    CancelButton: TButton {
+      Bounds = (444, 12, 96, 28)
+      Cancel = true
+      Caption = "취소"
+      ModalResult = 2
+    }
+  }
+}

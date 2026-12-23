@@ -68,6 +68,12 @@ procedure MarkDone(AStore: TLedgerStore; const ADue: TDueEntry; AEntryId: Int64)
 function PostEntries(AStore: TLedgerStore; const ADue: TArray<TDueEntry>): Integer;
 procedure SkipEntries(AStore: TLedgerStore; const ADue: TArray<TDueEntry>);
 
+{ months since the year 0, to count with; and back to 'yyyy-mm' }
+function MonthNumber(const AMonth: string): Integer;
+function MonthText(ANumber: Integer): string;
+{ the day of a month 'yyyy-mm', or its last one when it is shorter }
+function DayIn(const AMonth: string; ADay: Integer): string;
+
 function RecurringSheet(const ARecurrings: TArray<TRecurring>): TSheet;
 function DueSheet(const ADue: TArray<TDueEntry>): TSheet;
 

@@ -306,8 +306,7 @@ begin
   var RegNoColumn := Table.ColumnOf('사업자등록번호');
   for var I := Table.HeadingRow + 1 to Table.Sheet.MaxRow do
   begin
-    var Partner: TPartner;
-    Partner.Id := 0;
+    var Partner := Default(TPartner);
     Partner.PartnerName := Table.Text(I, NameColumn);
     Partner.RegNo := Table.Text(I, RegNoColumn);
     if ((Partner.PartnerName = '') and (Partner.RegNo = '')) or (Table.Text(I, Table.ResultColumn) = AddedText) then

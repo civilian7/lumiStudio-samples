@@ -40,6 +40,7 @@ uses
   Ledger.Receipts,
   Ledger.ReceiptReader,
   Ledger.DaysOff,
+  Ledger.CashPlan,
   Ledger.Dashboard;
 {$ENDREGION}
 
@@ -165,6 +166,41 @@ type
     ZoomOutButton: TButton;
     ZoomInButton: TButton;
     ReceiptGrid: TGrid;
+    CashPage: TPageTabSheet;
+    CashTiles: TPanel;
+    NowTile: TPanel;
+    NowTitle: TLabel;
+    NowValue: TLabel;
+    NowNote: TLabel;
+    LowestTile: TPanel;
+    LowestTitle: TLabel;
+    LowestValue: TLabel;
+    LowestNote: TLabel;
+    ComingInTile: TPanel;
+    ComingInTitle: TLabel;
+    ComingInValue: TLabel;
+    ComingInNote: TLabel;
+    GoingOutTile: TPanel;
+    GoingOutTitle: TLabel;
+    GoingOutValue: TLabel;
+    GoingOutNote: TLabel;
+    CashChartCard: TPanel;
+    CashChartTitle: TLabel;
+    CashChartView: TChart;
+    CashBar: TPanel;
+    CashButtons: TPanel;
+    NewItemButton: TButton;
+    FinishButton: TButton;
+    ChangeLineButton: TButton;
+    LeaveOutButton: TButton;
+    RestoreButton: TButton;
+    BalanceButton: TButton;
+    CreditListButton: TButton;
+    CashSettingButton: TButton;
+    CashSpanCombo: TComboBox;
+    CashGroupCombo: TComboBox;
+    CashNoteLabel: TLabel;
+    CashGrid: TGrid;
     AssetPage: TPageTabSheet;
     AssetBar: TPanel;
     NewAssetButton: TButton;
@@ -252,6 +288,17 @@ type
     procedure RuleClick(Sender: TObject);
     procedure TreatmentChange(Sender: TObject);
     procedure DecideClick(Sender: TObject);
+    procedure NewCashItemClick(Sender: TObject);
+    procedure FinishCashClick(Sender: TObject);
+    procedure ChangeCashClick(Sender: TObject);
+    procedure LeaveOutCashClick(Sender: TObject);
+    procedure RestoreCashClick(Sender: TObject);
+    procedure BalanceClick(Sender: TObject);
+    procedure CreditListClick(Sender: TObject);
+    procedure CashSettingClick(Sender: TObject);
+    procedure CashResize(Sender: TObject);
+    procedure CashDblClick(Sender: TObject);
+    procedure CashKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure NewAssetClick(Sender: TObject);
     procedure EditAssetClick(Sender: TObject);
     procedure DeleteAssetClick(Sender: TObject);
@@ -327,6 +374,8 @@ type
     FCollecting: Boolean;
     { nil until something is read }
     FReader: TReceiptReader;
+    { of the page of the money ahead: a row for each line, when it is by days }
+    FPlan: TCashPlan;
     { what the entries of TreatmentCombo stand for, after the first, which is the proposal of each item }
     FTreatments: TArray<TDecision>;
     { the conditions of the book, without the words }
@@ -375,6 +424,11 @@ type
     procedure RefreshPage;
     function TaxSheet: TSheet;
     procedure ShowTaxPlan;
+    function CashPlanSheet: TSheet;
+    function ChosenLines: TArray<TCashLine>;
+    procedure UpdateCash;
+    procedure ShowCashItem(AItem: TCashItem);
+    procedure OpenCredit(AEntryId: Int64);
     procedure UpdateButtons;
     function CurrentGrid: TGrid;
     { the record of the selected row; 0 none }
@@ -439,6 +493,7 @@ uses
   Ledger.Checks,
   Ledger.Books,
   Ledger.Vouchers,
+  Ledger.Credits,
   Ledger.Attachments,
   Ledger.IncomeTax,
   Ledger.Exchange,
@@ -459,6 +514,11 @@ uses
   FilesForm,
   RecurringForm,
   RepeatForm,
+  CashItemForm,
+  CashLineForm,
+  CashBalanceForm,
+  CashSettingForm,
+  CreditForm,
   BindForm,
   AccountsForm,
   PasteForm,
@@ -485,20 +545,23 @@ type
 const
   { of a row in the dashboard's list }
   RecurringMark = 'recurring';
+  CashMark = 'cash';
   WorkbookFilter = 'Excel 통합 문서|*.xlsx';
   { the places of TreatmentCombo before the treatments: as proposed, and linking }
   LinkTreatment = 1;
   FirstTreatment = 2;
   StatementFilter = '은행 거래내역, 카드 이용내역|*.csv;*.txt;*.xlsx;*.xls|모든 파일|*.*';
   LedgerFilter = '장부 파일|*.db|모든 파일|*.*';
-  ReportNames: array[0..11] of string = ('유형별·기간별 집계표', '부가가치세 집계표', '법정 지출증빙이 없는 거래', '월별 손익표',
+  ReportNames: array[0..12] of string = ('유형별·기간별 집계표', '부가가치세 집계표', '법정 지출증빙이 없는 거래', '월별 손익표',
     '작년 대비표', '거래처별 집계표', '거래처별 원장', '계정별 원장', '수입 현황', '비용 현황', '사업용 자산 매입 현황',
-    '사업용 자산 매도 현황');
+    '사업용 자산 매도 현황', '외상 잔액');
   { the first five are of the year }
   FirstOfPeriod = 5;
   PartnerBookAt = 6;
   AccountBookAt = 7;
   FirstKindAt = 8;
+  { every one that is left, whatever the period }
+  CreditsAt = 12;
   FormNames: array[0..4] of string = ('간편장부소득금액계산서', '총수입금액 및 필요경비명세서', '감가상각비 조정명세서 (정률법)',
     '감가상각비 조정명세서 (정액법)', '감가상각비 조정명세서 합계표');
 
@@ -532,7 +595,7 @@ begin
   TCalendarAccess(DayCalendar).OnDblClick := DayDblClick;
   { the commands, the choice and the tabs are one area; the page is the other }
   ChoiceBar.Color := Theme('panel.bg');
-  for var Page in [BookPage, InboxPage, AssetPage, PartnerPage, ReportPage, FormPage, TaxPage, CheckPage] do
+  for var Page in [BookPage, InboxPage, CashPage, AssetPage, PartnerPage, ReportPage, FormPage, TaxPage, CheckPage] do
     TPageAccess(Page).Color := Theme('bg');
   Desk.Color := Theme('panel.bg');
   RestorePages;
@@ -556,6 +619,8 @@ begin
     ChooseDays(Month, '', '');
     FillCombo(InboxPeriodCombo, PeriodNames + ['모든 기간'], Month);
     FillCombo(ReportCombo, ReportNames, 0);
+    FillCombo(CashSpanCombo, ['1개월', '3개월', '6개월', '12개월'], 1);
+    FillCombo(CashGroupCombo, CashGroupingNames, 0);
   finally
     FFilling := False;
   end;
@@ -832,6 +897,8 @@ begin
     Result := BookGrid
   else if Pages.ActivePage = InboxPage then
     Result := if ShowsReceipts then ReceiptGrid else InboxGrid
+  else if Pages.ActivePage = CashPage then
+    Result := CashGrid
   else if Pages.ActivePage = AssetPage then
     Result := AssetGrid
   else if Pages.ActivePage = PartnerPage then
@@ -911,7 +978,7 @@ end;
 function TMainWindow.ReportSheet: TSheet;
 begin
   var Report := ReportCombo.ItemIndex;
-  ReportPeriodCombo.Visible := Report >= FirstOfPeriod;
+  ReportPeriodCombo.Visible := (Report >= FirstOfPeriod) and (Report <> CreditsAt);
   DetailCombo.Visible := Report in [PartnerBookAt, AccountBookAt];
   ReportPeriodCombo.Left := if DetailCombo.Visible then DetailCombo.Left + DetailCombo.Width + 8 else DetailCombo.Left;
   ShownDays(var First, var Last);
@@ -934,6 +1001,7 @@ begin
         var Account := Choices[DetailCombo.ItemIndex];
         Result := AccountBook(FStore, LedgerId, First, Last, Account.AccountCode, Account.SubId, Account.SubName);
       end;
+    CreditsAt: Result := CreditSheet(CreditsOf(FStore, LedgerId));
   else
     Result := AccountSheet(FStore, LedgerId, First, Last, TEntryKind(Report - FirstKindAt), '');
   end;
@@ -1012,6 +1080,14 @@ begin
   begin
     FTodo.AddRow(['알림', '등록할 반복 거래가 ' + IntToStr(Due) + '건 있습니다.']);
     FTodo.Rows[High(FTodo.Rows)].Drill := RecurringMark;
+  end;
+  var Short := ShortageText(CashPlanOf(FStore, DayText(Date), DayText(Date + 30)));
+  if Short <> '' then
+  begin
+    FTodo.AddRow(['자금', Short]);
+    var Row := FTodo.Rows[High(FTodo.Rows)];
+    Row.Drill := CashMark;
+    FTodo.Rows := [Row] + Copy(FTodo.Rows, 0, High(FTodo.Rows));
   end;
   TodoTitle.Caption := '확인할 것 ' + IntToStr(Length(FTodo.Rows)) + '건';
   ShowSheet(TodoGrid, FTodo);
@@ -1274,6 +1350,12 @@ procedure TMainWindow.TodoDblClick(Sender: TObject);
 begin
   if (TodoGrid.Row < 0) or (TodoGrid.Row > High(FTodo.Rows)) then
     Exit;
+  if FTodo.Rows[TodoGrid.Row].Drill = CashMark then
+  begin
+    OpenPage(CashPage);
+    RefreshPage;
+    Exit;
+  end;
   if FTodo.Rows[TodoGrid.Row].Drill = RecurringMark then
   begin
     RecurringListClick(nil);
@@ -1361,6 +1443,8 @@ begin
       OutsideLabel.Caption := if Outside = 0 then '' else '다른 기간에 ' + IntToStr(Outside) + '건';
       FSheet := InboxSheet(FStore, FInbox, InboxState);
     end
+    else if Pages.ActivePage = CashPage then
+      FSheet := CashPlanSheet
     else if Pages.ActivePage = AssetPage then
       FSheet := AssetSheet(FStore, LedgerId, Year)
     else if Pages.ActivePage = PartnerPage then
@@ -1381,7 +1465,8 @@ begin
   if Pages.ActivePage <> DashPage then
   begin
     var Grid := CurrentGrid;
-    var WithChecks := (Grid = InboxGrid) or (Grid = ReceiptGrid);
+    var WithChecks := (Grid = InboxGrid) or (Grid = ReceiptGrid) or
+      ((Grid = CashGrid) and (CashGroupCombo.ItemIndex = Ord(cgDay)) and (Length(FSheet.Columns) > 0));
     FCheckedRows := nil;
     ShowSheet(Grid, FSheet, WithChecks);
     if WithChecks then
@@ -1413,6 +1498,7 @@ begin
 
   UpdateInbox;
   UpdateReceipts;
+  UpdateCash;
 
   EditPartnerButton.Enabled := SelectedKey(PartnerGrid) <> 0;
   DeletePartnerButton.Enabled := EditPartnerButton.Enabled;
@@ -2059,6 +2145,247 @@ end;
 
 { ---- assets ---- }
 
+{ ---- the money ahead ---- }
+
+function TMainWindow.CashPlanSheet: TSheet;
+const
+  Spans: array[0..3] of Integer = (1, 3, 6, 12);
+begin
+  var LastDay := DayText(IncMonth(Date, Spans[CashSpanCombo.ItemIndex]));
+  FPlan := CashPlanOf(FStore, DayText(Date), LastDay);
+  var Known := FPlan.InUse and FPlan.HasBalance;
+  for var Text in [NowTitle, LowestTitle, ComingInTitle, GoingOutTitle, NowNote, LowestNote] do
+    Text.TextColor := Theme('text.secondary');
+  for var Text in [NowValue, LowestValue, ComingInValue, GoingOutValue] do
+    Text.Caption := '-';
+  NowNote.Caption := '';
+  LowestNote.Caption := '';
+  LowestValue.TextColor := Theme('text');
+  CashNoteLabel.TextColor := Theme('text.secondary');
+  if Known then
+  begin
+    NowValue.Caption := Won(FPlan.Now);
+    NowNote.Caption := FPlan.BalanceDay + ' 잔액부터';
+    if DayValue(FPlan.BalanceDay) < Date - OldBalanceDays then
+      NowNote.TextColor := Theme('status.danger');
+    LowestValue.Caption := Won(FPlan.Lowest);
+    LowestNote.Caption := FPlan.LowestDay + (if FPlan.Lowest < 0 then ' 모자람' else '');
+    if FPlan.ShortDay <> '' then
+      LowestValue.TextColor := Theme('status.danger');
+    ComingInValue.Caption := Won(FPlan.ComingIn);
+    GoingOutValue.Caption := Won(FPlan.GoingOut);
+    CashNoteLabel.Caption := string.Join(sLineBreak, FPlan.Notes);
+    Result := CashSheet(FPlan, TCashGrouping(CashGroupCombo.ItemIndex));
+  end
+  else
+  begin
+    CashNoteLabel.Caption := if FPlan.InUse then '잔액을 적으면 셈합니다.' else '';
+    Result := Default(TSheet);
+  end;
+  CashChartView.Visible := Known;
+  CashChartView.FigureJson.Text := BalanceChart(FPlan, IsDarkTheme);
+end;
+
+procedure TMainWindow.UpdateCash;
+begin
+  if Pages.ActivePage <> CashPage then
+    Exit;
+  var Ready := FPlan.InUse and FPlan.HasBalance;
+  CashSettingButton.Caption := if FPlan.InUse then '설정(&S)...' else '시작(&S)...';
+  NewItemButton.Enabled := FPlan.InUse;
+  BalanceButton.Enabled := FPlan.InUse;
+  CreditListButton.Enabled := HasLedger;
+  CashSpanCombo.Enabled := Ready;
+  CashGroupCombo.Enabled := Ready;
+  var Chosen := ChosenLines;
+  { the entries of the book are changed there }
+  var Expected := 0;
+  var Restorable := 0;
+  for var Line in Chosen do
+  begin
+    if (Line.Origin <> coEntry) and (Line.Status = csExpected) then
+      Inc(Expected);
+    if Line.Changed or (Line.Status <> csExpected) then
+      Inc(Restorable);
+  end;
+  var All := (Length(Chosen) > 0) and (Expected = Length(Chosen));
+  FinishButton.Enabled := All;
+  FinishButton.Caption := if All and (Expected > 1) then '끝남 ' + IntToStr(Expected) + '건(&F)' else '끝남(&F)';
+  LeaveOutButton.Enabled := All;
+  ChangeLineButton.Enabled := All and (Expected = 1);
+  RestoreButton.Enabled := (Restorable > 0) and (Restorable = Length(Chosen));
+end;
+
+function TMainWindow.ChosenLines: TArray<TCashLine>;
+begin
+  Result := nil;
+  if (Pages.ActivePage <> CashPage) or (CashGroupCombo.ItemIndex <> Ord(cgDay)) then
+    Exit;
+  for var RowNo in ChosenRows(CashGrid) do
+    if RowNo <= High(FPlan.Lines) then
+      Result := Result + [FPlan.Lines[RowNo]];
+end;
+
+procedure TMainWindow.CashResize(Sender: TObject);
+begin
+  var Gap := MulDiv(12, CurrentPPI, 96);
+  var TileWidth := (CashTiles.ClientWidth - Gap * 3) div 4;
+  var Tiles: TArray<TPanel> := [NowTile, LowestTile, ComingInTile, GoingOutTile];
+  for var I := 0 to High(Tiles) do
+  begin
+    var TileLeft := I * (TileWidth + Gap);
+    Tiles[I].SetBounds(TileLeft, 0, if I = High(Tiles) then CashTiles.ClientWidth - TileLeft else TileWidth, Round(Tiles[I].Height));
+  end;
+  for var Text in [NowTitle, NowValue, NowNote, LowestTitle, LowestValue, LowestNote, ComingInTitle, ComingInValue, ComingInNote,
+    GoingOutTitle, GoingOutValue, GoingOutNote] do
+    Text.Width := Round(Text.Parent.Width) - Gap * 2;
+  CashChartView.Width := CashChartCard.ClientWidth - Round(CashChartView.Left) - Gap;
+end;
+
+procedure TMainWindow.CashKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  if CashGroupCombo.ItemIndex = Ord(cgDay) then
+    CheckByKey(CashGrid, Key, Shift);
+end;
+
+procedure TMainWindow.CashSettingClick(Sender: TObject);
+begin
+  if not EditCashSetting(FStore) then
+    Exit;
+  RefreshPage;
+  { nothing can be worked out without one }
+  if not FPlan.HasBalance then
+    BalanceClick(nil);
+end;
+
+procedure TMainWindow.BalanceClick(Sender: TObject);
+begin
+  if EditBalance(FStore) then
+    RefreshPage;
+end;
+
+procedure TMainWindow.CreditListClick(Sender: TObject);
+begin
+  FFilling := True;
+  try
+    ReportCombo.ItemIndex := CreditsAt;
+    OpenPage(ReportPage);
+  finally
+    FFilling := False;
+  end;
+  RefreshPage;
+end;
+
+procedure TMainWindow.OpenCredit(AEntryId: Int64);
+begin
+  if EditCredit(FStore, AEntryId) then
+    OpenEntry(AEntryId);
+  RefreshPage;
+end;
+
+procedure TMainWindow.NewCashItemClick(Sender: TObject);
+begin
+  var Item := Default(TCashItem);
+  Item.Day := DayText(Date);
+  ShowCashItem(Item);
+end;
+
+procedure TMainWindow.ShowCashItem(AItem: TCashItem);
+begin
+  case EditCashItem(FStore, AItem) of
+    ceCancelled:
+      Exit;
+    ceBook:
+      if AccountNamed(AItem.Caption, ekExpense, var Account) then
+      begin
+        var Recurring := Default(TRecurring);
+        Recurring.Day := StrToInt(Copy(AItem.Day, 9, 2));
+        Recurring.EveryMonths := AItem.EveryMonths;
+        Recurring.FirstMonth := Copy(AItem.Day, 1, 7);
+        Recurring.LastMonth := AItem.LastMonth;
+        Recurring.Entry.LedgerId := LedgerId;
+        Recurring.Entry.Kind := ekExpense;
+        Recurring.Entry.AccountCode := Account.Code;
+        Recurring.Entry.Description := AItem.Caption;
+        Recurring.Entry.Amount := -AItem.Amount;
+        Recurring.Entry.Payment := pyTransfer;
+        EditRecurring(FStore, Recurring);
+      end;
+  end;
+  RefreshPage;
+end;
+
+procedure TMainWindow.FinishCashClick(Sender: TObject);
+begin
+  var Chosen := ChosenLines;
+  var Posted := 0;
+  for var Line in Chosen do
+    if Line.Origin = coRecurring then
+      Inc(Posted);
+  if (Posted > 0) and not Confirm('반복 거래 ' + IntToStr(Posted) + '건은 장부에 적습니다. 끝난 것으로 할까요?') then
+    Exit;
+  Guarded(procedure
+    begin
+      FinishLines(FStore, Chosen, DayText(Date));
+    end);
+  RefreshPage;
+end;
+
+procedure TMainWindow.ChangeCashClick(Sender: TObject);
+begin
+  var Chosen := ChosenLines;
+  if (Length(Chosen) = 1) and EditCashLine(FStore, Chosen[0]) then
+    RefreshPage;
+end;
+
+procedure TMainWindow.LeaveOutCashClick(Sender: TObject);
+begin
+  Guarded(procedure
+    begin
+      for var Line in ChosenLines do
+        LeaveOutLine(FStore, Line);
+    end);
+  RefreshPage;
+end;
+
+procedure TMainWindow.RestoreCashClick(Sender: TObject);
+begin
+  Guarded(procedure
+    begin
+      for var Line in ChosenLines do
+        RestoreLine(FStore, Line);
+    end);
+  RefreshPage;
+end;
+
+procedure TMainWindow.CashDblClick(Sender: TObject);
+begin
+  if (CashGroupCombo.ItemIndex <> Ord(cgDay)) or (CashGrid.Row < 0) or (CashGrid.Row > High(FPlan.Lines)) then
+    Exit;
+  var Line := FPlan.Lines[CashGrid.Row];
+  case Line.Origin of
+    coCredit:
+      OpenCredit(Line.RecordId);
+    coItem:
+      ShowCashItem(CashItemOf(FStore, Line.RecordId));
+    coEntry:
+      begin
+        var Entry := FStore.EntryOf(Line.RecordId);
+        if not FStore.IsClosed(Entry.LedgerId, YearOf(Entry.EntryDate)) and EditEntry(FStore, Entry) then
+          RefreshPage;
+      end;
+    coRecurring:
+      for var Recurring in RecurringsOf(FStore, Line.LedgerId) do
+        if Recurring.Id = Line.RecordId then
+        begin
+          var Changed := Recurring;
+          if EditRecurring(FStore, Changed) then
+            RefreshPage;
+          Break;
+        end;
+  end;
+end;
+
 procedure TMainWindow.NewAssetClick(Sender: TObject);
 begin
   var Asset := Default(TAsset);
@@ -2213,7 +2540,10 @@ begin
   var Key := SelectedKey(ReportGrid);
   if Key <> 0 then
   begin
-    OpenEntry(Key);
+    if ReportCombo.ItemIndex = CreditsAt then
+      OpenCredit(Key)
+    else
+      OpenEntry(Key);
     Exit;
   end;
 
@@ -2292,8 +2622,10 @@ end;
 procedure TMainWindow.ShowChecks(AGrid: TGrid);
 begin
   var Known := autofree TDictionary<Int64, Boolean>.Create;
-  for var Key in FChecks[AGrid = ReceiptGrid] do
-    Known.AddOrSetValue(Key, True);
+  { the lines of the plan are other ones each time }
+  if AGrid <> CashGrid then
+    for var Key in FChecks[AGrid = ReceiptGrid] do
+      Known.AddOrSetValue(Key, True);
   AGrid.BeginUpdate;
   try
     for var I := 0 to High(FSheet.Rows) do
@@ -2308,7 +2640,7 @@ procedure TMainWindow.CollectChecks;
 begin
   FCollecting := False;
   var Grid := CurrentGrid;
-  if (Grid <> InboxGrid) and (Grid <> ReceiptGrid) then
+  if (Grid <> InboxGrid) and (Grid <> ReceiptGrid) and (Grid <> CashGrid) then
     Exit;
   FCheckedRows := nil;
   var Keys: TArray<Int64> := nil;
@@ -2318,7 +2650,8 @@ begin
       FCheckedRows := FCheckedRows + [I];
       Keys := Keys + [FSheet.Rows[I].Key];
     end;
-  FChecks[Grid = ReceiptGrid] := Keys;
+  if Grid <> CashGrid then
+    FChecks[Grid = ReceiptGrid] := Keys;
 end;
 
 procedure TMainWindow.Uncheck;

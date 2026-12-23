@@ -4,7 +4,7 @@
 
 - 기준 자료: 2026년 12월 22일에 받은 국세청 안내, 고시, 법령 서식 (15절)
 - 구현: Lumi(Object Pascal), 이 폴더의 `src/`
-- 판: 0.1.0, 스키마 10판
+- 판: 0.1.0, 스키마 11판
 
 ## 1. 범위
 
@@ -18,6 +18,7 @@
 - 영수증 사진을 AI로 읽어 거래로 적기. 처음에는 꺼져 있고, 켠 사람이 "읽기"를 누를 때만 사진이 나갑니다([receipt-design.md](receipt-design.md))
 - 현황과 집계: 거래유형별, 월·분기·반기·연별, 부가가치세, 법정 증빙이 없는 거래, 월별 손익, 작년 대비, 계정별 원장과 거래처별 원장
 - 장부와 표를 묶어 인쇄하거나 PDF와 엑셀로 저장
+- 자금계획: 앞으로 들어올 돈과 나갈 돈, 돈이 모자라는 날, 외상을 갚은 기록과 외상 잔액. 카드대금, 카드 매출 입금, 세금, 예상 매출을 저절로 셈하는 것은 아직 없습니다([cash-plan-design.md](cash-plan-design.md))
 - 신고서식: 간편장부소득금액계산서(별지 제74호서식), 총수입금액 및 필요경비명세서(부표), 감가상각비 조정명세서(정률법, 정액법)와 합계표
 - 신고 전 점검, 연도 마감, 백업, PIN으로 장부 보호
 
@@ -81,7 +82,7 @@
 ```
 src/
   SimpleLedger.fpr         프로그램
-  MainForm                 사이드바, 장부와 연도 선택, 여닫는 탭 아홉
+  MainForm                 사이드바, 장부와 연도 선택, 여닫는 탭 열
   EntryForm AssetForm DealForm PartnerForm
   PasteForm StatementForm SourceForm
   ColumnForm RuleForm                      받은 내역의 대화상자
@@ -90,10 +91,12 @@ src/
   DayOffForm                               휴일과 세무일정
   AccountsForm AccountForm                 계정과목
   IndustryForm                             업종코드 찾기
+  CashItemForm CashLineForm CashBalanceForm
+  CashSettingForm CreditForm               자금계획과 외상
   Ledger.Dialogs           대화상자 공통, 표를 그리드에 보이기
   PhoneForm                휴대폰에서 받기(QR 코드)
   Ledger.Pasting           클립보드의 사진
-  Ledger.Charts            현황판의 차트와 색
+  Ledger.Charts            현황판과 자금계획의 차트와 색
   Ledger.Printing          표를 종이에 나누어 그리기
   engine/                  화면을 모르는 층
     Ledger.Types           계정, 레코드, 금액·날짜·사업자번호, TSheet
@@ -114,6 +117,8 @@ src/
     industries.txt         위의 자료(앱의 자원으로 들어감)
     Ledger.TaxDays         국세청 세무일정 가져오기와 고르기
     Ledger.Dashboard       현황판의 숫자와 신고 기한
+    Ledger.Credits         외상의 남은 금액과 갚은 기록
+    Ledger.CashPlan        지금 있는 돈, 앞으로의 돈, 모자라는 날
     Ledger.Exchange        엑셀
     Ledger.Messages        카드 문자 해석
     Ledger.Statements      은행 거래내역 파일 읽기
@@ -123,6 +128,7 @@ tests/EngineTest.fpr       engine 시험(콘솔)
 tests/InboxTests.pas       문자, 은행 파일, 받은 내역의 시험
 tests/ReceiptTests.pas     영수증에서 거래까지의 시험
 tests/ReaderTests.pas      영수증 읽기의 시험(가짜 답)
+tests/CashTests.pas        자금계획과 외상의 시험
 tests/CaseBooks.pas        국세청 작성사례 13개 업종의 거래와 신고서식 금액
 tools/gen_industries.py    국세청 파일로 industries.txt 만들기
 tools/gen_icon.py          앱 아이콘 src/SimpleLedger.ico 그리기
@@ -466,6 +472,10 @@ FROM entry GROUP BY ledger_id, year, account_code;
 - **숨기기:** 기본 계정도 숨길 수 있습니다. 숨긴 계정은 고르는 목록에서 빠지고, 이미 적은 거래와 집계에는 그대로 나옵니다. 조건과 원장에서는 계속 고를 수 있습니다.
 - 감가상각비와 자산 매입·매도 계정에는 세부 계정을 둘 수 없습니다.
 
+### 5.8 자금계획
+
+지금 있는 돈에서 시작해 반복 거래, 외상, 카드대금, 세금, 직접 적은 예정을 날짜순으로 더하고 빼서 돈이 모자라는 날을 찾습니다. 계획은 거래가 아니므로 장부와 신고서식의 숫자를 바꾸지 않습니다. 외상 거래에는 갚은 날과 금액을 여러 번에 나눠 적을 수 있고, 거래처마다 외상을 언제 갚는지 정해 둘 수 있습니다. 카드대금과 세금은 지금은 예정으로 직접 적습니다. 자세한 것은 [cash-plan-design.md](cash-plan-design.md)에 있습니다.
+
 ## 6. 감가상각
 
 상각률은 내용연수 2년부터 60년까지의 표이고 1000분율 정수로 둡니다.
@@ -563,9 +573,10 @@ FROM entry GROUP BY ledger_id, year, account_code;
 | 현황판 | 첫 화면. 8.1절 |
 | 간편장부 | 고시 서식 그대로의 표. 기간(월·분기·반기·연간, 직접 지정)과 검색, 조건(구분, 계정, 증빙, 결제, 거래처, 금액, 첨부 없음). 처음에는 이번 달. 한 해치를 인쇄하려면 연간을 고른다. 새 거래, 수정, 복사, 삭제, 첨부, 반복 거래. 여러 줄을 골라 수정하고 삭제한다 |
 | 받은 내역 | 카드 문자와 은행 거래내역. 확정하거나 제외하기를 기다리는 것, 확정한 것, 제외한 것. [import-design.md](import-design.md) 8절 |
+| 자금계획 | 지금 있는 돈, 앞으로의 잔액, 돈이 들고 나는 날의 표. 장부와 연도를 고르는 것과 상관없이 파일 전체를 본다. [cash-plan-design.md](cash-plan-design.md) 5절 |
 | 자산대장 | 자산과 그해 상각. 새 자산, 수정, 삭제, 자본적 지출, 처분, 감가상각비, 모두 한도액까지 상각 |
-| 거래처 | 추가, 수정, 삭제 |
-| 현황과 집계 | 집계표(유형별, 부가가치세, 증빙 없는 거래, 월별 손익, 작년 대비, 거래처별), 거래처별 원장, 계정별 원장, 거래 구분별 현황 4종. 원장과 현황은 간편장부와 같은 기간을 보여 준다. 숫자를 두 번 누르면 그 거래들이 나온다 |
+| 거래처 | 추가, 수정, 삭제. 외상을 언제 갚는지 |
+| 현황과 집계 | 집계표(유형별, 부가가치세, 증빙 없는 거래, 월별 손익, 작년 대비, 거래처별), 거래처별 원장, 계정별 원장, 거래 구분별 현황 4종, 외상 잔액. 원장과 현황은 간편장부와 같은 기간을 보여 준다. 숫자를 두 번 누르면 그 거래들이 나온다 |
 | 신고서식 | 서식 5종 |
 | 세금 비교 | 단순경비율, 기준경비율, 간편장부, 세무사의 세금(7.4절) |
 | 신고 전 점검 | 점검 결과. 두 번 누르면 그 거래로 감 |
@@ -614,7 +625,8 @@ FROM entry GROUP BY ledger_id, year, account_code;
 - **색:** 수입은 파랑, 비용은 주황이고 두 차트에서 같습니다. 어두운 화면에는 밝기를 따로 맞춘 색을 씁니다. 증감은 색이 아니라 ▲▼로 나타냅니다.
 - **차트의 숫자:** 만원 단위로 반올림합니다. 월별 차트는 막대에 마우스를 올리면 값이 보이고, 비용 막대에는 금액을 적어 둡니다. 인쇄와 엑셀 저장은 원 단위의 월별 표를 내보냅니다.
 - **저장하지 않음:** 숫자는 저장하지 않습니다. 탭을 열 때마다 장부에서 다시 계산합니다.
-- **넣지 않은 것:** 외상 미수금은 장부에 회수 기록이 없어 셈할 수 없습니다. 종합소득세 예상액은 사업소득 밖의 자료가 필요합니다.
+- **자금 알림:** 자금계획을 시작했고 30일 안에 돈이 모자라거나 남겨 둘 금액보다 적은 날이 있으면 "확인할 것"의 맨 위에 적습니다. 두 번 누르면 자금계획으로 갑니다.
+- **넣지 않은 것:** 종합소득세 예상액은 사업소득 밖의 자료가 필요합니다.
 
 ### 8.2 배치 규칙
 
@@ -694,6 +706,7 @@ $env:PATH = "$PWD\bin;$env:PATH"      # lumisqlite.dll
 - **TestProtection**: 암호화한 파일과 백업에 글자가 남지 않는지, 틀린 PIN, 쓰는 중인 파일, 풀기, PIN의 조건
 - **TestDashboard**: 현황판의 숫자가 신고서식과 같은지, 작년 같은 기간 비교, 부가세, 비용 순위, 신고 기한과 주말
 - **TestSheets**: 거래 3,000건에서 장부, 집계표, 서식의 합계가 같은지 확인
+- **CashTests**: 자금계획의 계산 예(엑셀까지), 같은 돈을 한 번만 세기, 외상을 나눠 갚기
 - **TestImport**: 올리기 결과와 두 번 올리기
 - **TestMessages**, **TestStatements**, **TestInbox**, **TestCancellations**, **TestAccounts**, **TestOldFile**, **TestMarkup**, **TestCardLists**, **TestLayouts**, **TestMatching**, **TestMatchedCancellations**, **TestBankMatching**, **TestAbroad**, **TestRules**, **TestPeriods**, **TestMany**: 받은 내역과 1판 파일 올리기([import-design.md](import-design.md) 12절)
 - **TestSubAccounts**: 세부 계정의 이름과 삭제 규칙, 숨기기, 상위 계정으로 합산되는 신고서식

@@ -220,6 +220,11 @@ begin
           begin
             Look.Flags := [csfFontColor];
             Look.FontColor := Theme('text.secondary');
+          end
+          else if ASheet.Rows[I].Style = rsWarning then
+          begin
+            Look.Flags := [csfFontColor];
+            Look.FontColor := Theme('status.danger');
           end;
           { the name of several rows is not of the sum among them }
           var Shared := (J < ASheet.MergedColumns) and (((I > 0) and (ASheet.Rows[I - 1].Cells[J] = Text)) or

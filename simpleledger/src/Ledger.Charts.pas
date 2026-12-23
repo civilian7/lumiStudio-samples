@@ -9,10 +9,13 @@ interface
 uses
   System.SysUtils,
   System.UITypes,
+  Ledger.CashPlan,
   Ledger.Dashboard;
 {$ENDREGION}
 
 function MonthChart(const ADashboard: TDashboard; ADark: Boolean): string;
+{ the balance at the end of each day, in steps, with a line at nothing and at what is to be kept }
+function BalanceChart(const APlan: TCashPlan; ADark: Boolean): string;
 { for what the window draws itself: the legend, and the bars of the expenses (the chart leaves out names when it is low) }
 function IncomeColor(ADark: Boolean): TColor;
 function ExpenseColor(ADark: Boolean): TColor;
@@ -63,6 +66,24 @@ begin
     string.Join(',', Income) + ']},' +
     '{"name":"비용","type":"bar","barMaxWidth":20,"itemStyle":{"color":"' + ExpenseText(ADark) + '"},"data":[' +
     string.Join(',', Expense) + ']}]}';
+end;
+
+function BalanceChart(const APlan: TCashPlan; ADark: Boolean): string;
+begin
+  var Days: TArray<string> := nil;
+  var Balances: TArray<string> := nil;
+  for var Day in APlan.Days do
+  begin
+    Days := Days + ['"' + Copy(Day.Day, 6, 5) + '"'];
+    Balances := Balances + [Scaled(Day.Amount)];
+  end;
+  var Limits := '{"yAxis":0}';
+  if APlan.Setting.Keep > 0 then
+    Limits := Limits + ',{"yAxis":' + Scaled(APlan.Setting.Keep) + ',"name":"남겨 둘 금액","label":{"position":"insideEndTop"}}';
+  Result := '{"tooltip":{"trigger":"axis"},"legend":{"show":false},"xAxis":{"type":"category","data":[' + string.Join(',', Days) +
+    ']},"yAxis":{"type":"value"},"series":[{"name":"잔액","type":"line","step":"end","symbol":"none","lineStyle":{"width":2,"color":"' +
+    IncomeText(ADark) + '"},"itemStyle":{"color":"' + IncomeText(ADark) + '"},"data":[' + string.Join(',', Balances) + ']' +
+    (if Length(Days) = 0 then '' else ',"markLine":{"symbol":"none","data":[' + Limits + ']}') + '}]}';
 end;
 
 end.

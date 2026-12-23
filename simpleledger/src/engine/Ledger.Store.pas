@@ -818,13 +818,15 @@ end;
 function TLedgerStore.Partners: TArray<TPartner>;
 begin
   Result := nil;
-  var Query := autofree Open('SELECT id, name, reg_no FROM partner ORDER BY name', []);
+  var Query := autofree Open('SELECT id, name, reg_no, pay_months, pay_day FROM partner ORDER BY name', []);
   while not Query.Eof do
   begin
     var Partner: TPartner;
     Partner.Id := Query.Fields[0].AsLargeInt;
     Partner.PartnerName := Query.Fields[1].AsString;
     Partner.RegNo := Query.Fields[2].AsString;
+    Partner.PayMonths := Query.Fields[3].AsInteger;
+    Partner.PayDay := Query.Fields[4].AsInteger;
     Result := Result + [Partner];
     Query.Next;
   end;
@@ -837,17 +839,21 @@ begin
     raise ELedgerError.Create('상호를 적으십시오.');
   if (APartner.RegNo <> '') and not IsRegNo(APartner.RegNo) then
     raise ELedgerError.Create('사업자등록번호가 맞지 않습니다.');
+  if (APartner.PayDay < 0) or (APartner.PayDay > (if APartner.PayMonths = 0 then 180 else 31)) or
+    ((APartner.PayMonths > 0) and (APartner.PayDay = 0)) then
+    raise ELedgerError.Create(if APartner.PayMonths = 0 then '외상 결제는 거래 뒤 180일까지입니다.' else '외상 결제일은 1에서 31까지입니다.');
   APartner.RegNo := DigitsOf(APartner.RegNo);
 
   if APartner.Id = 0 then
   begin
-    Exec('INSERT INTO partner (name, reg_no) VALUES (:name, :reg)',
-      ['name', APartner.PartnerName, 'reg', APartner.RegNo]);
+    Exec('INSERT INTO partner (name, reg_no, pay_months, pay_day) VALUES (:name, :reg, :months, :day)',
+      ['name', APartner.PartnerName, 'reg', APartner.RegNo, 'months', APartner.PayMonths, 'day', APartner.PayDay]);
     APartner.Id := LastId;
   end
   else
-    Exec('UPDATE partner SET name = :name, reg_no = :reg WHERE id = :id',
-      ['name', APartner.PartnerName, 'reg', APartner.RegNo, 'id', APartner.Id]);
+    Exec('UPDATE partner SET name = :name, reg_no = :reg, pay_months = :months, pay_day = :day WHERE id = :id',
+      ['name', APartner.PartnerName, 'reg', APartner.RegNo, 'months', APartner.PayMonths, 'day', APartner.PayDay,
+      'id', APartner.Id]);
 end;
 
 procedure TLedgerStore.DeletePartner(AId: Int64);

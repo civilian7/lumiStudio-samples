@@ -39,13 +39,11 @@ type
     AddressEdit: TEdit;
     AddressOptionLabel: TLabel;
     VatPage: TWizardPage;
-    VatPanel: TPanel;
     GeneralRadio: TRadioButton;
     SimpleRadio: TRadioButton;
     ExemptRadio: TRadioButton;
     SmallCheck: TCheckBox;
     IndustryPage: TWizardPage;
-    IndustryPanel: TPanel;
     IncomeComboLabel: TLabel;
     IncomeCombo: TComboBox;
     CodeEditLabel: TLabel;
@@ -57,7 +55,6 @@ type
     ScaleCombo: TComboBox;
     ProfessionalCheck: TCheckBox;
     PinPage: TWizardPage;
-    PinPanel: TPanel;
     OpenRadio: TRadioButton;
     PinRadio: TRadioButton;
     PinNoteLabel: TLabel;
@@ -128,8 +125,6 @@ end;
 
 procedure TFirstRunWindow.WindowShow(Sender: TObject);
 begin
-  for var Panel in [VatPanel, IndustryPanel, PinPanel] do
-    Panel.Color := Theme('bg');
   Wizard.BtnNext.Variant := bvPrimary;
   Wizard.BtnFinish.Variant := bvPrimary;
   Wizard.BtnCancel.Cancel := True;

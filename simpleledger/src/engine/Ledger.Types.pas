@@ -69,6 +69,9 @@ type
     Id: Int64;
     PartnerName: string;
     RegNo: string;
+    { when what is on credit is paid: PayDay days after it, or on that day (31 the last) PayMonths later; both 0 not known }
+    PayMonths: Integer;
+    PayDay: Integer;
   end;
 
   TEntry = record
@@ -139,7 +142,7 @@ type
   end;
 
   TCellAlign = (caLeft, caCenter, caRight);
-  TRowStyle = (rsNormal, rsTotal, rsMuted);
+  TRowStyle = (rsNormal, rsTotal, rsMuted, rsWarning);
 
   TSheetColumn = record
     { the header above several columns; '' none }

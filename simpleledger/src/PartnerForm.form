@@ -2,7 +2,7 @@ format 1
 
 form PartnerWindow: TPartnerWindow {
   Width = 400
-  Height = 140
+  Height = 172
   Caption = "거래처"
   BorderStyle = bsDialog
   StartPosition = spScreenCenter
@@ -21,9 +21,27 @@ form PartnerWindow: TPartnerWindow {
     Bounds = (124, 52, 256, 24)
     TabOrder = 1
   }
+  PayComboLabel: TLabel {
+    Bounds = (16, 89, 63, 15)
+    Caption = "외상 결제"
+  }
+  PayCombo: TComboBox {
+    Bounds = (124, 84, 156, 24)
+    TabOrder = 2
+    OnChange = PayChange
+  }
+  PayDayEdit: TEdit {
+    Bounds = (292, 84, 56, 24)
+    TabOrder = 3
+    Alignment = taRightJustify
+  }
+  PayDayLabel: TLabel {
+    Bounds = (354, 89, 22, 15)
+    Caption = "일"
+  }
   Footer: TPanel {
     Height = 52
-    TabOrder = 2
+    TabOrder = 4
     Align = alBottom
     BorderEdges = [beTop]
     OkButton: TButton {

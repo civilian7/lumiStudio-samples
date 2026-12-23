@@ -509,6 +509,10 @@ begin
     Decide(Store, Items[0], Split);
     { as version 1 left it }
     Store.Exec('CREATE TABLE taxpayer (id INTEGER PRIMARY KEY, full_name TEXT)', []);
+    for var Added in ['credit_payment', 'cash_change', 'cash_item', 'cash_balance', 'cash_setting'] do
+      Store.Exec('DROP TABLE ' + Added, []);
+    Store.Exec('ALTER TABLE partner DROP COLUMN pay_months', []);
+    Store.Exec('ALTER TABLE partner DROP COLUMN pay_day', []);
     Store.Exec('ALTER TABLE business DROP COLUMN closed_on_holidays', []);
     Store.Exec('ALTER TABLE business DROP COLUMN withholding', []);
     Store.Exec('ALTER TABLE partner ADD COLUMN phone TEXT NOT NULL DEFAULT ''''', []);
