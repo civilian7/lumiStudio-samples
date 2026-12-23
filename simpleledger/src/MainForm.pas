@@ -30,13 +30,14 @@ uses
   Vcl.ExtCtrls,
   Vcl.Direct2D,
   Vcl.NavView,
-  Vcl.ImageBox,
+  Vcl.Splitter,
   Vcl.DateTimePicker,
   Ledger.Types,
   Ledger.Store,
   Ledger.Accounts,
   Ledger.Inbox,
   Ledger.Receipts,
+  Ledger.Pictures,
   Ledger.DaysOff,
   Ledger.Dashboard;
 {$ENDREGION}
@@ -154,7 +155,12 @@ type
     ReceiptNoticeLabel: TLabel;
     OpenReceiptButton: TButton;
     ConfirmReceiptButton: TButton;
-    ReceiptPicture: TImageBox;
+    ReceiptSplitter: TSplitter;
+    PicturePanel: TPanel;
+    ZoomPanel: TPanel;
+    FitButton: TButton;
+    ZoomOutButton: TButton;
+    ZoomInButton: TButton;
     ReceiptGrid: TGrid;
     AssetPage: TPageTabSheet;
     AssetBar: TPanel;
@@ -290,6 +296,7 @@ type
     procedure OpenReceiptClick(Sender: TObject);
     procedure ConfirmReceiptClick(Sender: TObject);
     procedure PictureDblClick(Sender: TObject);
+    procedure ZoomClick(Sender: TObject);
   private
     FStore: TLedgerStore;
     FLedgers: TArray<TLedger>;
@@ -306,6 +313,7 @@ type
     FEdited: TDictionary<Int64, TReceiptDraft>;
     { whose picture and values are shown; 0 none }
     FShownReceipt: Int64;
+    ReceiptPicture: TFittedPicture;
     FReceiptAccounts: TArray<TAccountChoice>;
     { what the entries of TreatmentCombo stand for, after the first, which is the proposal of each item }
     FTreatments: TArray<TDecision>;
@@ -346,7 +354,6 @@ type
     function FormSheet: TSheet;
     procedure ShowDashboard;
     procedure ShowCalendar;
-    procedure AddFirstBook;
     { a page has a tab from when it is first wanted until the user closes it }
     procedure OpenPage(APage: TPageTabSheet);
     procedure RestorePages;
@@ -436,7 +443,7 @@ uses
   DealForm,
   PartnerForm,
   BookListForm,
-  BusinessForm,
+  FirstRunForm,
   YearForm;
 {$ENDREGION}
 
@@ -502,6 +509,13 @@ begin
   RestorePages;
   FEdited := TDictionary<Int64, TReceiptDraft>.Create;
   OnDropFiles := FilesDropped;
+  ReceiptPicture := TFittedPicture.Create(Self);
+  ReceiptPicture.Name := 'ReceiptPicture';
+  ReceiptPicture.Parent := PicturePanel;
+  ReceiptPicture.Align := alClient;
+  ReceiptPicture.ReadOnly := True;
+  ReceiptPicture.ShowInfo := False;
+  ReceiptPicture.OnDblClick := PictureDblClick;
   KeyPreview := True;
   OnKeyDown := WindowKeyDown;
   FFilling := True;
@@ -544,9 +558,20 @@ function TMainWindow.OpenStore(const AFileName: string): Boolean;
 begin
   { the old file stays open when the new one cannot be }
   var Opened := OpenLedger(ExpandFileName(AFileName));
-  Result := Opened <> nil;
+  if Opened = nil then
+    Exit(False);
+  { a file without a book is no use to the main window: the first book comes before it }
+  try
+    Result := (Length(Opened.Ledgers) > 0) or StartFirstBook(Opened);
+  except
+    Opened.Free;
+    raise;
+  end;
   if not Result then
+  begin
+    Opened.Free;
     Exit;
+  end;
   FStore.Free;
   FEdited.Clear;
   FShownReceipt := 0;
@@ -554,11 +579,6 @@ begin
   Caption := '간편장부 - ' + ExtractFileName(FStore.FileName);
   FillTreatments;
   FillChoices;
-  if Length(FLedgers) = 0 then
-    TThread.ForceQueue(nil, procedure
-      begin
-        AddFirstBook;
-      end);
 end;
 
 procedure TMainWindow.WindowClose(Sender: TObject);
@@ -763,14 +783,6 @@ begin
     Exit;
   FStore.CloseYear(LedgerId, Year, not FClosed);
   RefreshPage;
-end;
-
-procedure TMainWindow.AddFirstBook;
-begin
-  var Ledger := Default(TLedger);
-  Ledger.IncomeType := 40;
-  if EditBusiness(FStore, Ledger) then
-    FillChoices;
 end;
 
 procedure TMainWindow.BooksClick(Sender: TObject);
@@ -2286,6 +2298,7 @@ begin
   if Receipt.Id <> FShownReceipt then
   begin
     FShownReceipt := Receipt.Id;
+    ReceiptPicture.Fit;
     ReceiptPicture.Data := if Receipt.Id = 0 then nil else PictureOf(FStore, Receipt.Id);
   end;
 
@@ -2359,6 +2372,7 @@ begin
   ConfirmReceiptButton.Enabled := Waits;
   OpenReceiptButton.Enabled := (Length(Chosen) = 1) and (ReceiptList <> rlDiscarded);
   ShowReceipt(if Length(Chosen) = 1 then Chosen[0] else -1);
+  ZoomPanel.Enabled := FShownReceipt <> 0;
   if Length(Chosen) > 1 then
     ReceiptNoticeLabel.Caption := IntToStr(Length(Chosen)) + '장 선택';
 end;
@@ -2649,6 +2663,16 @@ begin
       end;
     end);
   ShowReceipts;
+end;
+
+procedure TMainWindow.ZoomClick(Sender: TObject);
+begin
+  if Sender = ZoomInButton then
+    ReceiptPicture.ZoomIn
+  else if Sender = ZoomOutButton then
+    ReceiptPicture.ZoomOut
+  else
+    ReceiptPicture.Fit;
 end;
 
 procedure TMainWindow.PictureDblClick(Sender: TObject);

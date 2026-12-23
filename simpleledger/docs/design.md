@@ -92,6 +92,7 @@ src/
   IndustryForm                             업종코드 찾기
   Ledger.Dialogs           대화상자 공통, 표를 그리드에 보이기
   PhoneForm                휴대폰에서 받기(QR 코드)
+  Ledger.Pictures          맞춤 크기에서 이어서 확대하는 사진
   Ledger.Pasting           클립보드의 사진
   Ledger.Charts            현황판의 차트와 색
   Ledger.Printing          표를 종이에 나누어 그리기
@@ -727,7 +728,7 @@ $env:PATH = "$PWD\bin;$env:PATH"      # lumisqlite.dll
 .\bin\lumi.exe package ..\samples\simpleledger
 ```
 
-처음 실행하면 "사업장과 장부" 창이 열립니다. 상호와 개업일을 적으면 쓸 수 있습니다.
+장부가 없는 파일로 시작하면 메인 창보다 먼저 "간편장부 시작" 위저드(`FirstRunForm`)가 열립니다. 사업장, 과세유형, 업종, 장부 보호, 확인의 다섯 단계이고, 상호와 개업일만 적어도 끝낼 수 있습니다. 완료를 누르면 메인 창이 열리고, 취소하면 프로그램이 끝납니다. 다음에 실행하면 위저드가 다시 열립니다.
 
 ## 13. 법이 바뀌면 고칠 곳
 

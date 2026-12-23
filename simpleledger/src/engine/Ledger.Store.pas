@@ -162,6 +162,9 @@ procedure PeriodDays(AYear, APeriod: Integer; out AFrom, AUntil: string);
 { the shortest part that holds both days, which are of one year }
 function PeriodHolding(const AFrom, AUntil: string): Integer;
 
+{ raises what is wrong with it; the name and the days in the form they are kept }
+procedure CheckBusiness(var ABusiness: TBusiness);
+
 implementation
 
 {$REGION 'uses'}
@@ -693,22 +696,26 @@ begin
   raise ELedgerError.Create('없는 사업장입니다.');
 end;
 
+procedure CheckBusiness(var ABusiness: TBusiness);
+begin
+  ABusiness.TradeName := Trim(ABusiness.TradeName);
+  if ABusiness.TradeName = '' then
+    raise ELedgerError.Create('상호를 적으십시오.');
+  { a person hired for services has none }
+  if (ABusiness.RegNo <> '') and not IsRegNo(ABusiness.RegNo) then
+    raise ELedgerError.Create('사업자등록번호가 맞지 않습니다.');
+  if not TryParseDay(ABusiness.OpenedOn, ABusiness.OpenedOn) then
+    raise ELedgerError.Create('개업일을 고르십시오.');
+  if (ABusiness.ClosedOn <> '') and not TryParseDay(ABusiness.ClosedOn, ABusiness.ClosedOn) then
+    raise ELedgerError.Create('폐업일이 날짜가 아닙니다.');
+  if (ABusiness.ClosedOn <> '') and (ABusiness.ClosedOn < ABusiness.OpenedOn) then
+    raise ELedgerError.Create('폐업일이 개업일보다 빠릅니다.');
+end;
+
 procedure TLedgerStore.SaveBusiness(var ABusiness: TBusiness);
 begin
   var Business := ABusiness;
-  Business.TradeName := Trim(Business.TradeName);
-  if Business.TradeName = '' then
-    raise ELedgerError.Create('상호를 적으십시오.');
-  { a person hired for services has none }
-  if (Business.RegNo <> '') and not IsRegNo(Business.RegNo) then
-    raise ELedgerError.Create('사업자등록번호가 맞지 않습니다.');
-  if not TryParseDay(Business.OpenedOn, Business.OpenedOn) then
-    raise ELedgerError.Create('개업일을 고르십시오.');
-  if (Business.ClosedOn <> '') and not TryParseDay(Business.ClosedOn, Business.ClosedOn) then
-    raise ELedgerError.Create('폐업일이 날짜가 아닙니다.');
-  if (Business.ClosedOn <> '') and (Business.ClosedOn < Business.OpenedOn) then
-    raise ELedgerError.Create('폐업일이 개업일보다 빠릅니다.');
-
+  CheckBusiness(Business);
   Atomic(procedure
     begin
       if Business.Id = 0 then

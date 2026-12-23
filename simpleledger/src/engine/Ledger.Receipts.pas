@@ -963,12 +963,12 @@ const
 begin
   Result := Default(TSheet);
   Result.Title := '영수증 (' + Titles[AList] + ')';
-  Result.AddColumn('상태', 18, caCenter);
-  Result.AddColumn('일자', 22, caCenter);
-  Result.AddColumn('상호', 36);
-  Result.AddColumn('합계', 22, caRight);
-  Result.AddColumn('계정과목', 28);
-  Result.AddColumn('알림', 48);
+  Result.AddColumn('상태', 17, caCenter);
+  Result.AddColumn('일자', 20, caCenter);
+  Result.AddColumn('상호', 30);
+  Result.AddColumn('합계', 18, caRight);
+  Result.AddColumn('계정과목', 22);
+  Result.AddColumn('알림', 40);
   for var I := 0 to High(AReceipts) do
   begin
     var Receipt := AReceipts[I];
