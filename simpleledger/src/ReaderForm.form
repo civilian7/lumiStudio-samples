@@ -1,0 +1,129 @@
+format 1
+
+form ReaderWindow: TReaderWindow {
+  Width = 560
+  Height = 456
+  Caption = "영수증 읽기"
+  BorderStyle = bsDialog
+  StartPosition = spScreenCenter
+  NoneRadio: TRadioButton {
+    Bounds = (16, 18, 176, 20)
+    Caption = "사용 안 함"
+    OnClick = ServiceClick
+  }
+  CodeRadio: TRadioButton {
+    Bounds = (16, 50, 176, 20)
+    Caption = "이 PC의 Claude Code"
+    OnClick = ServiceClick
+  }
+  CodeStateLabel: TLabel {
+    Bounds = (200, 53, 234, 15)
+    AutoSize = false
+  }
+  CodeCheckButton: TButton {
+    Bounds = (446, 46, 101, 28)
+    Caption = "로그인 확인"
+    OnClick = CheckClick
+  }
+  ApiRadio: TRadioButton {
+    Bounds = (16, 82, 176, 20)
+    Caption = "Claude API 키"
+    OnClick = ServiceClick
+  }
+  KeyEdit: TEdit {
+    Bounds = (200, 80, 238, 24)
+    PasswordChar = 9679
+  }
+  KeyCheckButton: TButton {
+    Bounds = (446, 78, 96, 28)
+    Caption = "키 확인"
+    OnClick = CheckClick
+  }
+  KeyStateLabel: TLabel {
+    Bounds = (200, 117, 138, 15)
+    AutoSize = false
+  }
+  KeyPageButton: TButton {
+    Bounds = (342, 110, 97, 28)
+    Caption = "키 만들기..."
+    OnClick = KeyPageClick
+  }
+  DeleteKeyButton: TButton {
+    Bounds = (446, 110, 96, 28)
+    Caption = "키 지우기"
+    OnClick = DeleteKeyClick
+  }
+  CareLabel: TLabel {
+    Bounds = (16, 155, 34, 15)
+    Caption = "모델"
+  }
+  CareCombo: TComboBox {
+    Bounds = (200, 150, 238, 24)
+  }
+  PriceLabel: TLabel {
+    Bounds = (16, 187, 101, 15)
+    Caption = "이번 달 API 요금"
+  }
+  PriceValue: TLabel {
+    Bounds = (200, 187, 238, 15)
+    AutoSize = false
+  }
+  SentLabel: TLabel {
+    Bounds = (16, 222, 63, 15)
+    Font = {
+      Style = [fsBold]
+    }
+    Caption = "보내는 것"
+  }
+  SentValue: TLabel {
+    Bounds = (120, 222, 422, 34)
+    AutoSize = false
+    WordWrap = true
+  }
+  KeptLabel: TLabel {
+    Bounds = (16, 262, 91, 15)
+    Font = {
+      Style = [fsBold]
+    }
+    Caption = "보내지 않는 것"
+  }
+  KeptValue: TLabel {
+    Bounds = (120, 262, 422, 15)
+    AutoSize = false
+    Caption = "장부, 거래처, 사업장 정보, 파일 이름, 촬영한 곳"
+  }
+  TakerLabel: TLabel {
+    Bounds = (16, 286, 51, 15)
+    Font = {
+      Style = [fsBold]
+    }
+    Caption = "받는 곳"
+  }
+  TakerValue: TLabel {
+    Bounds = (120, 286, 422, 34)
+    AutoSize = false
+    WordWrap = true
+  }
+  AgreeCheck: TCheckBox {
+    Bounds = (16, 332, 526, 24)
+    Caption = "영수증 사진을 보내는 데 동의합니다."
+  }
+  Footer: TPanel {
+    Height = 52
+    Align = alBottom
+    BorderEdges = [beTop]
+    OkButton: TButton {
+      Bounds = (342, 12, 96, 28)
+      Caption = "확인"
+      Default = true
+      Variant = bvPrimary
+      OnClick = OkClick
+    }
+    CancelButton: TButton {
+      Bounds = (446, 12, 96, 28)
+      Cancel = true
+      Caption = "취소"
+      ModalResult = 2
+    }
+  }
+}

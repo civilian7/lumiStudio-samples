@@ -106,6 +106,11 @@ form MainWindow: TMainWindow {
     ]
     FooterItems = [
       {
+        Caption = "영수증 읽기..."
+        IconName = "sparkles"
+        Key = "reader"
+      }
+      {
         Caption = "장부 관리..."
         IconName = "settings"
         Key = "books"
@@ -595,7 +600,7 @@ form MainWindow: TMainWindow {
             Caption = "같은 결제도 함께"
           }
           DecideButton: TButton {
-            Bounds = (872, 10, 96, 28)
+            Bounds = (872, 10, 112, 28)
             TabOrder = 4
             Caption = "확정(&B)"
             Variant = bvPrimary
@@ -609,9 +614,11 @@ form MainWindow: TMainWindow {
         InboxGrid: TGrid {
           Align = alClient
           BorderEdges = [beTop, beBottom, beLeft, beRight]
-          Options = [goReadOnly, goColResize, goMultiSelect, goGridLines]
+          Options = [goReadOnly, goColResize, goGridLines]
           SelectionMode = smRow
           OnDblClick = OpenItemClick
+          OnKeyDown = InboxKeyDown
+          OnEditCommitted = RowChecked
           OnSelectionChanged = SelectionChanged
         }
         ReceiptPanel: TPanel {
@@ -635,13 +642,18 @@ form MainWindow: TMainWindow {
               Caption = "붙여넣기(&C)"
               OnClick = PastePictureClick
             }
+            ReadButton: TButton {
+              Bounds = (408, 0, 100, 28)
+              Caption = "읽기(&R)"
+              OnClick = ReadClick
+            }
             TakeReceiptBackButton: TButton {
-              Bounds = (416, 0, 100, 28)
+              Bounds = (524, 0, 100, 28)
               Caption = "되돌리기(&U)"
               OnClick = TakeReceiptBackClick
             }
             DiscardButton: TButton {
-              Bounds = (524, 0, 88, 28)
+              Bounds = (632, 0, 104, 28)
               Caption = "버리기(&D)"
               OnClick = DiscardClick
             }
@@ -667,7 +679,7 @@ form MainWindow: TMainWindow {
               }
             }
             ReceiptStateCombo: TComboBox {
-              Bounds = (628, 2, 88, 24)
+              Bounds = (752, 2, 88, 24)
               OnChange = FilterChange
             }
           }
@@ -761,13 +773,13 @@ form MainWindow: TMainWindow {
                 WordWrap = true
               }
               OpenReceiptButton: TButton {
-                Bounds = (328, 208, 128, 28)
+                Bounds = (312, 208, 128, 28)
                 TabOrder = 7
                 Caption = "거래로 열기(&E)..."
                 OnClick = OpenReceiptClick
               }
               ConfirmReceiptButton: TButton {
-                Bounds = (464, 208, 96, 28)
+                Bounds = (448, 208, 112, 28)
                 TabOrder = 8
                 Caption = "확정(&B)"
                 Variant = bvPrimary
@@ -777,10 +789,11 @@ form MainWindow: TMainWindow {
             ReceiptGrid: TGrid {
               Align = alClient
               BorderEdges = [beTop, beBottom, beLeft, beRight]
-              Options = [goReadOnly, goColResize, goMultiSelect, goGridLines]
+              Options = [goReadOnly, goColResize, goGridLines]
               SelectionMode = smRow
               OnDblClick = OpenReceiptClick
               OnKeyDown = ReceiptKeyDown
+              OnEditCommitted = RowChecked
               OnSelectionChanged = SelectionChanged
             }
           }

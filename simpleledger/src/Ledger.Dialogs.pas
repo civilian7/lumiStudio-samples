@@ -48,8 +48,8 @@ function ShownDay(APicker: TDateTimePicker): string;
 
 procedure FillCombo(ACombo: TComboBox; const ANames: array of string; ASelect: Integer);
 
-{ the sheet in the grid: its columns, rows, sums in bold, reductions in red }
-procedure ShowSheet(AGrid: TGrid; const ASheet: TSheet);
+{ the sheet in the grid: its columns, rows, sums in bold, reductions in red. AWithChecks: before them a column to check rows }
+procedure ShowSheet(AGrid: TGrid; const ASheet: TSheet; AWithChecks: Boolean = False);
 
 implementation
 
@@ -154,12 +154,23 @@ begin
   ACombo.ItemIndex := ASelect;
 end;
 
-procedure ShowSheet(AGrid: TGrid; const ASheet: TSheet);
+procedure ShowSheet(AGrid: TGrid; const ASheet: TSheet; AWithChecks: Boolean);
 begin
   AGrid.BeginUpdate;
   try
     AGrid.Clear;
     AGrid.Columns.Clear;
+    var Offset := if AWithChecks then 1 else 0;
+    if AWithChecks then
+    begin
+      var Box := AGrid.Columns.Add as TGridColumn;
+      Box.Width := 32;
+      Box.EditorKind := ekCheckBox;
+      { also in a grid that is only read }
+      Box.CheckMode := cmAlways;
+      Box.ShowHeaderCheckBox := True;
+      Box.Alignment := taCenter;
+    end;
     var Grouped := False;
     for var Column in ASheet.Columns do
     begin
@@ -170,7 +181,7 @@ begin
       { four pixels a millimetre: the paper's proportions, wide enough for the screen's font }
       Target.Width := Column.Width * 4;
       Target.ReadOnly := True;
-      if AGrid.Columns.Count <= ASheet.MergedColumns then
+      if AGrid.Columns.Count - Offset <= ASheet.MergedColumns then
         Target.AutoMerge := amEqualWithinLeft;
       Target.Alignment := case Column.Align of
         caRight: taRightJustify;
@@ -183,7 +194,7 @@ begin
       var Last := AGrid.Columns[AGrid.Columns.Count - 1] as TGridColumn;
       if Last.Alignment = taLeftJustify then
       begin
-        Last.MinWidth := if AGrid.HideSelection then 40 else Last.Width * 3 div 4;
+        Last.MinWidth := if AGrid.HideSelection then 40 else if AWithChecks then Last.Width * 2 div 5 else Last.Width * 3 div 4;
         Last.AutoWidth := True;
       end;
     end;
@@ -195,7 +206,7 @@ begin
       for var J := 0 to High(ASheet.Columns) do
       begin
         var Text := ASheet.Rows[I].Cells[J];
-        AGrid.Cells[J, RowNo] := Text;
+        AGrid.Cells[J + Offset, RowNo] := Text;
         var Reduced := Text.StartsWith('△');
         if Reduced or (ASheet.Rows[I].Style <> rsNormal) then
         begin
@@ -218,7 +229,7 @@ begin
             Look.Flags := Look.Flags + [csfFontStyle];
             Look.FontStyle := [fsBold];
           end;
-          AGrid.SetCellStyle(J, RowNo, Look);
+          AGrid.SetCellStyle(J + Offset, RowNo, Look);
         end;
       end;
     end;

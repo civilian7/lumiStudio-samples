@@ -101,6 +101,8 @@ procedure KeepReading(AStore: TLedgerStore; AReceiptId: Int64; const AAnswer, AM
 function DraftsOf(AStore: TLedgerStore; const AReceipts: TArray<TReceipt>): TArray<TReceiptDraft>;
 { again, after the user has written another day, sum or name }
 procedure MatchDrafts(AStore: TLedgerStore; const AReceipts: TArray<TReceipt>; var ADrafts: TArray<TReceiptDraft>);
+{ the draft of a receipt that has been read, with what the user had written into it before }
+function DraftWithReading(AStore: TLedgerStore; const AReceipt: TReceipt; const AEdited: TReceiptDraft): TReceiptDraft;
 { the account and the tax for the shop as it is now }
 procedure ProposeAccount(AStore: TLedgerStore; const AReceipt: TReceipt; var ADraft: TReceiptDraft);
 { of the draft as it is now }
@@ -616,6 +618,41 @@ begin
   for var I := 0 to High(AReceipts) do
     Result[I] := DraftOf(AStore, Rules, Partners, AReceipts[I]);
   MatchDrafts(AStore, AReceipts, Result);
+end;
+
+function DraftWithReading(AStore: TLedgerStore; const AReceipt: TReceipt; const AEdited: TReceiptDraft): TReceiptDraft;
+begin
+  { what differs from the draft without a reading is the user's }
+  var Unread := AReceipt;
+  Unread.State := rsUnread;
+  Unread.HasReading := False;
+  Unread.Reading := TReading.Nothing;
+  var Before := DraftsOf(AStore, [Unread])[0];
+  Result := DraftsOf(AStore, [AReceipt])[0];
+  if AEdited.Day <> Before.Day then
+    Result.Day := AEdited.Day;
+  if AEdited.Total <> Before.Total then
+    Result.Total := AEdited.Total;
+  if AEdited.Evidence <> Before.Evidence then
+  begin
+    Result.Evidence := AEdited.Evidence;
+    Result.Payment := AEdited.Payment;
+  end;
+  var OwnAccount := (AEdited.AccountCode <> '') and (AEdited.AccountOrigin = aoNone);
+  if AEdited.Shop <> Before.Shop then
+  begin
+    Result.Shop := AEdited.Shop;
+    if not OwnAccount then
+      ProposeAccount(AStore, AReceipt, Result);
+  end;
+  if OwnAccount then
+  begin
+    Result.AccountCode := AEdited.AccountCode;
+    Result.SubId := AEdited.SubId;
+    Result.SubName := AEdited.SubName;
+    Result.AccountOrigin := aoNone;
+  end;
+  Result.Vat := if AEdited.Vat <> Before.Vat then AEdited.Vat else DraftVat(AStore, AReceipt, Result);
 end;
 
 function IsOwnNumber(AStore: TLedgerStore; const ARegNo: string): Boolean;

@@ -38,6 +38,7 @@ uses
   Ledger.Accounts,
   Ledger.Inbox,
   Ledger.Receipts,
+  Ledger.ReceiptReader,
   Ledger.DaysOff,
   Ledger.Dashboard;
 {$ENDREGION}
@@ -133,6 +134,7 @@ type
     AddReceiptButton: TButton;
     PhoneButton: TButton;
     PastePictureButton: TButton;
+    ReadButton: TButton;
     TakeReceiptBackButton: TButton;
     DiscardButton: TButton;
     ReceiptStateCombo: TComboBox;
@@ -289,6 +291,9 @@ type
     procedure PastePictureClick(Sender: TObject);
     procedure WindowKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure FilesDropped(Sender: TObject; const AFiles: TArray<string>; X, Y: Single);
+    procedure InboxKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure RowChecked(Sender: TObject; ACol, ADataRow: Integer; const AOldValue, ANewValue: string);
+    procedure ReadClick(Sender: TObject);
     procedure TakeReceiptBackClick(Sender: TObject);
     procedure DiscardClick(Sender: TObject);
     procedure ReceiptEdited(Sender: TObject);
@@ -315,6 +320,13 @@ type
     { whose picture and values are shown; 0 none }
     FShownReceipt: Int64;
     FReceiptAccounts: TArray<TAccountChoice>;
+    { the records that are checked, of what was received and of the receipts }
+    FChecks: array[Boolean] of TArray<Int64>;
+    { their rows in the list that is shown }
+    FCheckedRows: TArray<Integer>;
+    FCollecting: Boolean;
+    { nil until something is read }
+    FReader: TReceiptReader;
     { what the entries of TreatmentCombo stand for, after the first, which is the proposal of each item }
     FTreatments: TArray<TDecision>;
     { the conditions of the book, without the words }
@@ -380,11 +392,25 @@ type
     procedure UpdateInbox;
     function ShowsReceipts: Boolean;
     function ReceiptList: TReceiptList;
+    { the checked rows, or the one the user is at when none is }
+    function ChosenRows(AGrid: TGrid): TArray<Integer>;
+    procedure ShowChecks(AGrid: TGrid);
+    procedure CollectChecks;
+    procedure Uncheck;
+    { Space, wherever in the row }
+    procedure CheckByKey(AGrid: TGrid; var Key: Word; Shift: TShiftState);
     function SelectedReceipts: TArray<Integer>;
     procedure LoadReceipts;
     procedure ShowReceipts;
     procedure ShowReceipt(AIndex: Integer);
-    procedure UpdateReceipts;
+    { AKeepsFields: the user is writing in them }
+    procedure UpdateReceipts(AKeepsFields: Boolean = False);
+    { those of the chosen that have no reading yet }
+    function UnreadReceipts: TArray<Int64>;
+    function IsBeingRead(AReceiptId: Int64): Boolean;
+    function AnyBeingRead(const AIndexes: TArray<Integer>): Boolean;
+    procedure ReceiptWasRead(AReceiptId: Int64);
+    procedure ShowReadings(AReceiptId: Int64);
     procedure AddReceipts(const AFiles: TArray<string>);
     procedure ShowAdded(AAdded: Integer; const AProblems: TArray<string>);
     { a day of the chosen year: today, if it is in it }
@@ -422,9 +448,11 @@ uses
   Ledger.Readings,
   Ledger.PhoneLink,
   Ledger.Pasting,
+  Ledger.Pictures,
   EntryForm,
   PictureForm,
   PhoneForm,
+  ReaderForm,
   PeriodForm,
   FilterForm,
   ManyForm,
@@ -476,6 +504,7 @@ const
 
 destructor TMainWindow.Destroy;
 begin
+  FReader.Free;
   FEdited.Free;
   FCalendar.Free;
   FStore.Free;
@@ -565,8 +594,11 @@ begin
     Opened.Free;
     Exit;
   end;
+  FreeAndNil(FReader);
   FStore.Free;
   FEdited.Clear;
+  FChecks[False] := nil;
+  FChecks[True] := nil;
   FShownReceipt := 0;
   FStore := Opened;
   Caption := '간편장부 - ' + ExtractFileName(FStore.FileName);
@@ -1347,7 +1379,14 @@ begin
   var Waiting := if HasLedger then WaitingCount(FStore, LedgerId) + WaitingReceipts(FStore, LedgerId) else 0;
   ShowNav(Waiting);
   if Pages.ActivePage <> DashPage then
-    ShowSheet(CurrentGrid, FSheet);
+  begin
+    var Grid := CurrentGrid;
+    var WithChecks := (Grid = InboxGrid) or (Grid = ReceiptGrid);
+    FCheckedRows := nil;
+    ShowSheet(Grid, FSheet, WithChecks);
+    if WithChecks then
+      ShowChecks(Grid);
+  end;
   UpdateButtons;
 end;
 
@@ -1485,6 +1524,7 @@ begin
         'year': YearClick(nil);
         'daysoff': DayOffClick(nil);
         'close': ClosedClick(nil);
+        'reader': EditReader(FStore);
         'books': BooksClick(nil);
         'open': OpenFileClick(nil);
         'backup': BackupClick(nil);
@@ -1735,10 +1775,7 @@ begin
   Result := nil;
   if (Pages.ActivePage <> InboxPage) or ShowsReceipts then
     Exit;
-  var Rows := InboxGrid.SelectedDataRows;
-  if (Length(Rows) = 0) and (InboxGrid.Row >= 0) then
-    Rows := [InboxGrid.Row];
-  for var RowNo in Rows do
+  for var RowNo in ChosenRows(InboxGrid) do
     if RowNo <= High(FInbox) then
       Result := Result + [FInbox[RowNo]];
 end;
@@ -1751,21 +1788,23 @@ begin
   StatementButton.Enabled := HasLedger;
   SourceButton.Enabled := HasLedger;
   RuleButton.Enabled := HasLedger;
-  OpenItemButton.Enabled := (Length(Items) = 1) and (InboxState <> isExcluded);
+  var HasChecks := Length(FCheckedRows) > 0;
+  OpenItemButton.Enabled := (Length(Items) > 0) and (InboxState <> isExcluded);
   TakeBackButton.Enabled := (InboxState <> isWaiting) and (Length(Items) > 0);
   DecideButton.Enabled := Waits;
+  DecideButton.Caption := '확정' + (if Waits and HasChecks then ' ' + IntToStr(Length(Items)) + '건' else '') + '(&B)';
   TreatmentCombo.Enabled := Waits;
   if not Waits then
     TreatmentCombo.ItemIndex := 0;
   TreatmentChange(nil);
   { several are always done with what tells the same }
-  TwinCheck.Enabled := Waits and (Length(Items) = 1) and (Items[0].TwinId <> 0);
+  TwinCheck.Enabled := Waits and not HasChecks and (Items[0].TwinId <> 0);
   TwinCheck.Checked := TwinCheck.Enabled;
 
   OriginalLabel.Caption := '';
-  if Length(Items) = 1 then
+  if (Length(Items) = 1) and not HasChecks then
     OriginalLabel.Caption := if Items[0].Original <> '' then Items[0].Original.Replace(#10, ' ') else Items[0].Note
-  else if Length(Items) > 1 then
+  else if Length(Items) > 0 then
   begin
     var MoneyIn: Int64 := 0;
     var MoneyOut: Int64 := 0;
@@ -1901,6 +1940,8 @@ begin
   TreatmentCombo.ItemIndex := 0;
   EvidenceCombo.ItemIndex := 0;
   VatChoiceCombo.ItemIndex := 0;
+  { those that are left are to be looked at one by one }
+  Uncheck;
   FillChoices;
   { on to the next one }
   if InboxGrid.RowCount > 0 then
@@ -1924,10 +1965,10 @@ end;
 { as an entry to be completed; one that is booked opens its entry }
 procedure TMainWindow.OpenItemClick(Sender: TObject);
 begin
-  var Items := SelectedItems;
-  if Length(Items) <> 1 then
+  { a double click on a box is not meant for the row }
+  if ((Sender = InboxGrid) and (InboxGrid.Col = 0)) or (InboxGrid.Row < 0) or (InboxGrid.Row > High(FInbox)) then
     Exit;
-  var Item := Items[0];
+  var Item := FInbox[InboxGrid.Row];
   case Item.State of
     isBooked: OpenEntry(Item.EntryId);
     isWaiting:
@@ -2237,12 +2278,82 @@ begin
   Result := nil;
   if not ShowsReceipts then
     Exit;
-  var Rows := ReceiptGrid.SelectedDataRows;
-  if (Length(Rows) = 0) and (ReceiptGrid.Row >= 0) then
-    Rows := [ReceiptGrid.Row];
-  for var RowNo in Rows do
+  for var RowNo in ChosenRows(ReceiptGrid) do
     if RowNo <= High(FReceipts) then
       Result := Result + [RowNo];
+end;
+
+function TMainWindow.ChosenRows(AGrid: TGrid): TArray<Integer>;
+begin
+  Result := if Length(FCheckedRows) > 0 then FCheckedRows else if AGrid.Row >= 0 then [AGrid.Row] else nil;
+end;
+
+{ what is no longer in the list is not checked any more: nothing is done to what is not seen }
+procedure TMainWindow.ShowChecks(AGrid: TGrid);
+begin
+  var Known := autofree TDictionary<Int64, Boolean>.Create;
+  for var Key in FChecks[AGrid = ReceiptGrid] do
+    Known.AddOrSetValue(Key, True);
+  AGrid.BeginUpdate;
+  try
+    for var I := 0 to High(FSheet.Rows) do
+      AGrid.Cells[0, I] := if Known.ContainsKey(FSheet.Rows[I].Key) then '1' else '0';
+  finally
+    AGrid.EndUpdate;
+  end;
+  CollectChecks;
+end;
+
+procedure TMainWindow.CollectChecks;
+begin
+  FCollecting := False;
+  var Grid := CurrentGrid;
+  if (Grid <> InboxGrid) and (Grid <> ReceiptGrid) then
+    Exit;
+  FCheckedRows := nil;
+  var Keys: TArray<Int64> := nil;
+  for var I := 0 to Min(High(FSheet.Rows), Grid.RowCount - 1) do
+    if Grid.Cells[0, I] = '1' then
+    begin
+      FCheckedRows := FCheckedRows + [I];
+      Keys := Keys + [FSheet.Rows[I].Key];
+    end;
+  FChecks[Grid = ReceiptGrid] := Keys;
+end;
+
+procedure TMainWindow.Uncheck;
+begin
+  FChecks[ShowsReceipts] := nil;
+  FCheckedRows := nil;
+end;
+
+{ the box of the heading tells of each row: they are counted once }
+procedure TMainWindow.RowChecked(Sender: TObject; ACol, ADataRow: Integer; const AOldValue, ANewValue: string);
+begin
+  if FCollecting then
+    Exit;
+  FCollecting := True;
+  TThread.ForceQueue(nil, procedure
+    begin
+      CollectChecks;
+      UpdateButtons;
+    end);
+end;
+
+procedure TMainWindow.CheckByKey(AGrid: TGrid; var Key: Word; Shift: TShiftState);
+begin
+  { in the column of the boxes the grid does it itself }
+  if (Key <> VK_SPACE) or (Shift <> []) or (AGrid.Row < 0) or (AGrid.Col = 0) then
+    Exit;
+  Key := 0;
+  AGrid.Cells[0, AGrid.Row] := if AGrid.Cells[0, AGrid.Row] = '1' then '0' else '1';
+  CollectChecks;
+  UpdateButtons;
+end;
+
+procedure TMainWindow.InboxKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  CheckByKey(InboxGrid, Key, Shift);
 end;
 
 procedure TMainWindow.LoadReceipts;
@@ -2268,6 +2379,9 @@ begin
         FDrafts[I].Linked := Edited.Linked;
   end;
   FSheet := PictureSheet(FStore, FReceipts, FDrafts, ReceiptList);
+  for var I := 0 to High(FReceipts) do
+    if IsBeingRead(FReceipts[I].Id) then
+      FSheet.Rows[I].Cells[0] := '읽는 중';
 end;
 
 { the list again, at the same receipt }
@@ -2299,7 +2413,8 @@ begin
   if Waits then
   begin
     Draft := FDrafts[AIndex];
-    Check := CheckDraft(FStore, Receipt, Draft);
+    if not IsBeingRead(Receipt.Id) then
+      Check := CheckDraft(FStore, Receipt, Draft);
   end
   else if Receipt.EntryId <> 0 then
   begin
@@ -2335,7 +2450,8 @@ begin
   var Fields: TArray<TWinControl> := [ReceiptDayPicker, ReceiptShopEdit, ReceiptTotalEdit, ReceiptVatEdit, ReceiptEvidenceCombo,
     ReceiptAccountCombo];
   for var Control in Fields do
-    Control.Enabled := Waits;
+    Control.Enabled := Waits and not IsBeingRead(Receipt.Id);
+  SamePaymentCheck.Enabled := not IsBeingRead(Receipt.Id);
   { what to look at }
   var Mark := procedure(ALabel: TLabel; AField: TReceiptField)
     begin
@@ -2350,23 +2466,125 @@ begin
   ReceiptNoticeLabel.Caption := if Length(Check.Notices) > 0 then string.Join(' ', Check.Notices) else Check.Obstacle;
 end;
 
-procedure TMainWindow.UpdateReceipts;
+procedure TMainWindow.UpdateReceipts(AKeepsFields: Boolean);
 begin
   if not ShowsReceipts then
     Exit;
   var Chosen := SelectedReceipts;
-  var Waits := (ReceiptList = rlWaiting) and (Length(Chosen) > 0);
+  var Waits := (ReceiptList = rlWaiting) and (Length(Chosen) > 0) and not AnyBeingRead(Chosen);
   AddReceiptButton.Enabled := HasLedger;
   PhoneButton.Enabled := HasLedger;
   PastePictureButton.Enabled := HasLedger;
+  var Left := if FReader = nil then 0 else FReader.Left;
+  var Unread := Length(UnreadReceipts);
+  var HasChecks := Length(FCheckedRows) > 0;
+  var Counted := function(const ACaption: string; ACount: Integer): string
+    begin
+      Result := ACaption + (if HasChecks and (ACount > 0) then ' ' + IntToStr(ACount) + '장' else '');
+    end;
+  ReadButton.Caption := if Left = 0 then Counted('읽기', Unread) + '(&R)' else '멈춤 (' + IntToStr(Left) + ')';
+  ReadButton.Enabled := (Left > 0) or (Unread > 0);
   TakeReceiptBackButton.Enabled := (ReceiptList <> rlWaiting) and (Length(Chosen) > 0);
   DiscardButton.Enabled := Waits;
+  DiscardButton.Caption := Counted('버리기', if Waits then Length(Chosen) else 0) + '(&D)';
   ConfirmReceiptButton.Enabled := Waits;
-  OpenReceiptButton.Enabled := (Length(Chosen) = 1) and (ReceiptList <> rlDiscarded);
-  ShowReceipt(if Length(Chosen) = 1 then Chosen[0] else -1);
+  ConfirmReceiptButton.Caption := Counted('확정', if Waits then Length(Chosen) else 0) + '(&B)';
+  { the picture and the fields are of the row the user is at, whatever is checked }
+  var Current := if (ReceiptGrid.Row >= 0) and (ReceiptGrid.Row <= High(FReceipts)) then ReceiptGrid.Row else -1;
+  OpenReceiptButton.Enabled := (Current >= 0) and (ReceiptList <> rlDiscarded) and not IsBeingRead(FReceipts[Current].Id);
+  if AKeepsFields then
+    Exit;
+  ShowReceipt(Current);
   ZoomPanel.Enabled := FShownReceipt <> 0;
-  if Length(Chosen) > 1 then
-    ReceiptNoticeLabel.Caption := IntToStr(Length(Chosen)) + '장 선택';
+end;
+
+function TMainWindow.UnreadReceipts: TArray<Int64>;
+begin
+  Result := nil;
+  if ReceiptList = rlWaiting then
+    for var Index in SelectedReceipts do
+      if FReceipts[Index].State in [rsUnread, rsUnreadable] then
+        Result := Result + [FReceipts[Index].Id];
+end;
+
+function TMainWindow.IsBeingRead(AReceiptId: Int64): Boolean;
+begin
+  Result := (FReader <> nil) and FReader.IsReading(AReceiptId);
+end;
+
+function TMainWindow.AnyBeingRead(const AIndexes: TArray<Integer>): Boolean;
+begin
+  for var Index in AIndexes do
+    if IsBeingRead(FReceipts[Index].Id) then
+      Exit(True);
+  Result := False;
+end;
+
+{ the button stops it while it goes on }
+procedure TMainWindow.ReadClick(Sender: TObject);
+begin
+  if (FReader <> nil) and (FReader.Left > 0) then
+  begin
+    FReader.Cancel;
+    ShowReadings(FShownReceipt);
+    Exit;
+  end;
+  var Unread := UnreadReceipts;
+  if (Length(Unread) = 0) or ((ChosenService = rvNone) and not EditReader(FStore)) or (ChosenService = rvNone) then
+    Exit;
+  if (Length(Unread) > 30) and not Confirm(IntToStr(Length(Unread)) + '장을 읽을까요?' + (if ChosenService = rvApi then
+    ' 요금은 ' + DollarText(ReadingPrice(ChosenCare, Length(Unread))) + '로 어림됩니다.' else '')) then
+    Exit;
+  { as it is chosen now }
+  FreeAndNil(FReader);
+  FReader := TReceiptReader.Create(FStore, ChosenService, ChosenCare, ProviderOf(ChosenService), PictureToSend);
+  FReader.OnRead := ReceiptWasRead;
+  FReader.OnEnd := procedure(const AProblem: string)
+    begin
+      UpdateReceipts(ReceiptFields.ContainsControl(ActiveControl));
+      { the answer is dealt with before a window opens }
+      if AProblem <> '' then
+        TThread.ForceQueue(nil, procedure
+          begin
+            ShowNote(AProblem);
+          end);
+    end;
+  FReader.Read(Unread);
+  ShowReadings(FShownReceipt);
+end;
+
+{ what the user wrote into it before stays }
+procedure TMainWindow.ReceiptWasRead(AReceiptId: Int64);
+begin
+  if FEdited.TryGetValue(AReceiptId, var Edited) then
+  begin
+    var Receipt := ReceiptOf(FStore, AReceiptId);
+    if Receipt.HasReading then
+      FEdited.AddOrSetValue(AReceiptId, DraftWithReading(FStore, Receipt, Edited));
+  end;
+  ShowReadings(AReceiptId);
+end;
+
+{ the list stays as it is, with the rows that are chosen; only what it says changes. AReceiptId: the one that changed }
+procedure TMainWindow.ShowReadings(AReceiptId: Int64);
+begin
+  if not ShowsReceipts then
+    Exit;
+  LoadReceipts;
+  if Length(FSheet.Rows) <> ReceiptGrid.RowCount then
+  begin
+    ShowReceipts;
+    Exit;
+  end;
+  ReceiptGrid.BeginUpdate;
+  try
+    for var I := 0 to High(FSheet.Rows) do
+      for var J := 0 to High(FSheet.Columns) do
+        ReceiptGrid.Cells[J + 1, I] := FSheet.Rows[I].Cells[J];
+  finally
+    ReceiptGrid.EndUpdate;
+  end;
+  UpdateReceipts((AReceiptId <> FShownReceipt) and ReceiptFields.ContainsControl(ActiveControl));
 end;
 
 function KnownNote(ACount: Integer): string;
@@ -2403,7 +2621,14 @@ begin
   ReceiptStateCombo.ItemIndex := Ord(rlWaiting);
   KindSwitch.SelectedIndex := 1;
   KindChange(nil);
-  { the new ones are the last }
+  { the new ones are the last; several are checked, to be read or booked together }
+  if AAdded > 1 then
+  begin
+    FChecks[True] := nil;
+    for var I := Max(0, Length(FReceipts) - AAdded) to High(FReceipts) do
+      FChecks[True] := FChecks[True] + [FReceipts[I].Id];
+    ShowChecks(ReceiptGrid);
+  end;
   if (AAdded > 0) and (ReceiptGrid.RowCount > 0) then
     ReceiptGrid.Row := Max(0, ReceiptGrid.RowCount - AAdded);
   UpdateButtons;
@@ -2537,6 +2762,8 @@ end;
 
 procedure TMainWindow.ReceiptKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
 begin
+  if Sender = ReceiptGrid then
+    CheckByKey(ReceiptGrid, Key, Shift);
   if (Key <> VK_RETURN) or (Shift <> []) then
     Exit;
   Key := 0;
@@ -2549,7 +2776,7 @@ end;
 procedure TMainWindow.ConfirmReceiptClick(Sender: TObject);
 begin
   var Chosen := SelectedReceipts;
-  if (Length(Chosen) = 0) or (ReceiptList <> rlWaiting) then
+  if (Length(Chosen) = 0) or (ReceiptList <> rlWaiting) or AnyBeingRead(Chosen) then
     Exit;
   var Kept := 0;
   for var Index in Chosen do
@@ -2579,6 +2806,8 @@ begin
     FEdited.Remove(Receipt.Id);
   end;
   var RowBefore := ReceiptGrid.Row;
+  { those that are left are to be looked at one by one }
+  Uncheck;
   FillChoices;
   if ReceiptGrid.RowCount > 0 then
     ReceiptGrid.Row := EnsureRange(RowBefore, 0, ReceiptGrid.RowCount - 1);
@@ -2590,15 +2819,17 @@ end;
 { as an entry to be completed; one that is booked opens its entry }
 procedure TMainWindow.OpenReceiptClick(Sender: TObject);
 begin
-  var Chosen := SelectedReceipts;
-  if Length(Chosen) <> 1 then
+  { a double click on a box is not meant for the row }
+  var Index := ReceiptGrid.Row;
+  if ((Sender = ReceiptGrid) and (ReceiptGrid.Col = 0)) or (Index < 0) or (Index > High(FReceipts)) or
+    IsBeingRead(FReceipts[Index].Id) then
     Exit;
-  var Receipt := FReceipts[Chosen[0]];
+  var Receipt := FReceipts[Index];
   if ReceiptList = rlBooked then
     OpenEntry(Receipt.EntryId)
   else if ReceiptList = rlWaiting then
   begin
-    var Draft := FDrafts[Chosen[0]];
+    var Draft := FDrafts[Index];
     { the picture goes to the entry that is there }
     if Draft.Linked and (Draft.Same.Kind = mkEntry) then
     begin
