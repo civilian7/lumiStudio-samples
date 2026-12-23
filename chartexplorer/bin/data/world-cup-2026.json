@@ -1,0 +1,6 @@
+{
+  "source": {"name": "openfootball/worldcup.json", "url": "https://github.com/openfootball/worldcup.json", "license": "CC0"},
+  "note": "단계마다 남은 나라 수",
+  "stages": ["본선", "32강", "16강", "8강", "4강", "결승"],
+  "teams": [48, 32, 16, 8, 4, 2]
+}

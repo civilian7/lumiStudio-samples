@@ -1,0 +1,28 @@
+program ChartExplorer;
+
+{ Every kind of chart the platform's chart library draws, in a tree: the chart on one tab, the code and the JSON
+  data that draw it on the other. }
+
+{$APPTYPE GUI}
+
+{$REGION 'uses'}
+uses
+  Vcl.Forms,
+  Charts.Lines,
+  Charts.Bars,
+  Charts.Points,
+  Charts.Finance,
+  Charts.Parts,
+  Charts.Fields,
+  Charts.Gauges,
+  Charts.Space,
+  Charts.Options,
+  MainForm;
+{$ENDREGION}
+
+begin
+  Application.Initialize;
+  Application.Title := '차트 탐색기';
+  Application.CreateForm(TExplorerForm, ExplorerForm);
+  Application.Run;
+end.

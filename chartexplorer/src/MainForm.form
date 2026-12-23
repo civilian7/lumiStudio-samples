@@ -1,0 +1,66 @@
+format 1
+
+form ExplorerForm: TExplorerForm {
+  Width = 1200
+  Height = 780
+  Caption = "차트 탐색기"
+  StartPosition = spScreenCenter
+  OnCreate = FormCreate
+  Status: TStatusBar {
+    Panels = [
+      {
+        Name = "origin"
+        AutoWidth = true
+      }
+      {
+        Name = "file"
+        AutoSizeToText = true
+      }
+      {
+        Name = "count"
+        Width = 110
+      }
+    ]
+  }
+  ChartTree: TTreeView {
+    Width = 320
+    Align = alLeft
+    ShowSearch = true
+    OnNodeSelected = ChartTreeNodeSelected
+  }
+  TreeSplitter: TSplitter {
+    Align = alLeft
+  }
+  Pages: TPageControl {
+    Align = alClient
+    ActivePage = ChartPage
+    ActiveTabIndex = 0
+    TabOptions = {
+      Position = tpBottom
+      ShowContextMenu = false
+    }
+    ChartPage: TPageTabSheet {
+      Align = alClient
+      Caption = "차트"
+      Chart: TChart {
+        Align = alClient
+      }
+    }
+    SourcePage: TPageTabSheet {
+      Align = alClient
+      Caption = "소스"
+      DataEdit: TCodeEditor {
+        Height = 260
+        Align = alBottom
+        ReadOnly = true
+      }
+      SourceSplitter: TSplitter {
+        Align = alBottom
+      }
+      CodeEdit: TCodeEditor {
+        Align = alClient
+        ReadOnly = true
+      }
+    }
+  }
+}

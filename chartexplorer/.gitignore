@@ -1,0 +1,4 @@
+# the build goes to bin, but the data the charts read lives there too
+!bin/
+bin/*
+!bin/data/

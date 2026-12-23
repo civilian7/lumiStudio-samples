@@ -1,0 +1,136 @@
+unit ChartCatalog;
+
+{ The charts of the tree. Each Charts.* unit registers its own: a chart is a procedure that fills Chart.Figure from
+  one file of the data folder. The units themselves are resources of the program (ChartExplorer.lumiproj), so the
+  source tab shows the very code that drew the chart. }
+
+interface
+
+{$REGION 'uses'}
+uses
+  System.Generics.Collections,
+  Vcl.Chart,
+  Vcl.Chart.Core.Trace,
+  ChartData;
+{$ENDREGION}
+
+type
+  TDrawChart = procedure(Chart: TChart; Data: TChartData);
+
+  TChartEntry = class
+  public
+    Category: string;
+    Title: string;
+    { the procedure, and its name in the source }
+    Draw: TDrawChart;
+    Routine: string;
+    { the resource that holds the unit's text }
+    SourceName: string;
+    DataFile: string;
+
+    /// <summary>The procedure's own lines, cut out of its unit.</summary>
+    function SourceText: string;
+  end;
+
+  TCategory = record
+    Caption: string;
+    SourceName: string;
+    /// <summary>One chart of the category. Its data is bin\data\ADataFile.json.</summary>
+    procedure Add(const ATitle, ARoutine, ADataFile: string; ADraw: TDrawChart);
+  end;
+
+/// <summary>A category of the tree, whose charts are drawn by the unit in the resource ASourceName.</summary>
+function Category(const ACaption, ASourceName: string): TCategory;
+
+/// <summary>Gives a series the palette's colour of its turn (line, marker and fill).</summary>
+procedure Paint(ATrace: TChartTrace; ATurn: Integer);
+
+/// <summary>A text resource of the program.</summary>
+function ResourceText(const AResource: string): string;
+
+/// <summary>All charts, in the tree's order.</summary>
+function Entries: TObjectList<TChartEntry>;
+
+implementation
+
+{$REGION 'uses'}
+uses
+  System.SysUtils,
+  System.Classes,
+  Winapi.Windows,
+  Vcl.Chart.Core.Color;
+{$ENDREGION}
+
+var
+  EntryList: TObjectList<TChartEntry>;
+
+function Entries: TObjectList<TChartEntry>;
+begin
+  if EntryList = nil then
+    EntryList := TObjectList<TChartEntry>.Create;
+  Result := EntryList;
+end;
+
+function Category(const ACaption, ASourceName: string): TCategory;
+begin
+  Result.Caption := ACaption;
+  Result.SourceName := ASourceName;
+end;
+
+procedure TCategory.Add(const ATitle, ARoutine, ADataFile: string; ADraw: TDrawChart);
+begin
+  var Entry := TChartEntry.Create;
+  Entry.Category := Caption;
+  Entry.Title := ATitle;
+  Entry.Routine := ARoutine;
+  Entry.DataFile := ADataFile;
+  Entry.Draw := ADraw;
+  Entry.SourceName := SourceName;
+  Entries.Add(Entry);
+end;
+
+procedure Paint(ATrace: TChartTrace; ATurn: Integer);
+begin
+  var Color := CPColorwayAt(ATurn);
+  ATrace.Line.Color := Color;
+  ATrace.Marker.Color := Color;
+  ATrace.Fill.Color := Color;
+end;
+
+function ResourceText(const AResource: string): string;
+begin
+  var Stream := autofree TResourceStream.Create(HInstance, AResource, RT_RCDATA);
+  var Reader := autofree TStreamReader.Create(Stream, TEncoding.UTF8);
+  Result := Reader.ReadToEnd;
+end;
+
+function TChartEntry.SourceText: string;
+begin
+  var Lines := autofree TStringList.Create;
+  Lines.Text := ResourceText(SourceName);
+
+  { from its heading to the "end;" at the left edge }
+  var Taking := False;
+  var Picked := autofree TStringList.Create;
+  for var I := 0 to Lines.Count - 1 do
+  begin
+    if Lines[I].StartsWith('procedure ' + Routine + '(') then
+      Taking := True;
+
+    if Taking then
+    begin
+      Picked.Add(Lines[I]);
+      if Lines[I] = 'end;' then
+        Break;
+    end;
+  end;
+
+  Result := Picked.Text;
+end;
+
+initialization
+
+finalization
+  EntryList.Free;
+
+end.

@@ -1,0 +1,11 @@
+{
+  "source": {"name": "세계은행 Worldwide Governance Indicators", "url": "https://www.worldbank.org/en/publication/worldwide-governance-indicators", "license": "CC BY 4.0"},
+  "year": 2023,
+  "axes": ["언론과 책임", "정치적 안정", "정부 효율성", "규제의 질", "법치", "부패 통제"],
+  "countries": ["한국", "일본", "미국"],
+  "scores": [
+    [73.5, 81.8, 82.7, 71.9, 78, 66.3],
+    [77.5, 88.1, 93.8, 78.7, 83.5, 75.6],
+    [74.2, 63.1, 78.8, 79.9, 75.5, 72.1]
+  ]
+}

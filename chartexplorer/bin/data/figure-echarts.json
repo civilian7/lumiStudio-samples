@@ -1,0 +1,45 @@
+{
+  "source": {
+    "name": "Open-Meteo (ERA5 재분석)",
+    "url": "https://open-meteo.com",
+    "license": "CC BY 4.0"
+  },
+  "option": {
+    "title": {
+      "text": "서울의 기온과 강수량",
+      "subtext": "1996~2025년 월평균"
+    },
+    "legend": {},
+    "tooltip": {
+      "trigger": "axis"
+    },
+    "xAxis": {
+      "type": "category",
+      "data": ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월", "9월", "10월", "11월", "12월"]
+    },
+    "yAxis": [
+      {
+        "type": "value",
+        "name": "mm"
+      },
+      {
+        "type": "value",
+        "name": "°C"
+      }
+    ],
+    "series": [
+      {
+        "type": "bar",
+        "name": "강수량",
+        "data": [20, 24, 41, 73, 99, 135, 326, 267, 138, 61, 48, 23]
+      },
+      {
+        "type": "line",
+        "name": "기온",
+        "yAxisIndex": 1,
+        "smooth": true,
+        "data": [-3.1, -0.5, 4.8, 11.1, 16.7, 21.8, 24.7, 25.3, 20.8, 13.9, 6.2, -1.1]
+      }
+    ]
+  }
+}

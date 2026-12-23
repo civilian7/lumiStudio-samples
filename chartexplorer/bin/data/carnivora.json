@@ -1,0 +1,6 @@
+{
+  "source": {"name": "GBIF Backbone Taxonomy", "url": "https://www.gbif.org/species/732", "license": "CC BY 4.0"},
+  "note": "과마다 하위 분류가 많은 속 다섯(화석 속 포함)",
+  "labels": ["식육목", "레서판다과", "Ailurus", "Simocyon", "Actiocyon", "Alopecocyon", "Magerictis", "개과", "Canis", "Vulpes", "Urocyon", "Lycalopex", "Nyctereutes", "고양이과", "Felis", "Leopardus", "Panthera", "Lynx", "Prionailurus", "하이에나과", "Hyaena", "Crocuta", "Ictitherium", "Proteles", "Protictitherium", "스컹크과", "Mephitis", "Conepatus", "Spilogale", "Mydaus", "물개과", "Arctocephalus", "Eumetopias", "Callorhinus", "Otaria", "Zalophus", "곰과", "Ursus", "Hemicyon", "Indarctos", "Cephalogale", "Agriotherium"],
+  "parents": [-1, 0, 1, 1, 1, 1, 1, 0, 7, 7, 7, 7, 7, 0, 13, 13, 13, 13, 13, 0, 19, 19, 19, 19, 19, 0, 25, 25, 25, 25, 0, 30, 30, 30, 30, 30, 0, 36, 36, 36, 36, 36]
+}
