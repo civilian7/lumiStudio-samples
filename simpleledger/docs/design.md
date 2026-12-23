@@ -124,6 +124,7 @@ tests/InboxTests.pas       문자, 은행 파일, 받은 내역의 시험
 tests/ReceiptTests.pas     영수증에서 거래까지의 시험
 tests/CaseBooks.pas        국세청 작성사례 13개 업종의 거래와 신고서식 금액
 tools/gen_industries.py    국세청 파일로 industries.txt 만들기
+tools/gen_icon.py          앱 아이콘 src/SimpleLedger.ico 그리기
 practice/PracticeBooks.fpr 작성사례를 연습용 장부로 만드는 도구(콘솔)
 ```
 

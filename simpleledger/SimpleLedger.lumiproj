@@ -24,6 +24,7 @@
 		}
 	},
 	"configuration": "Release",
+	"icon": "src/SimpleLedger.ico",
 	"main": "src/SimpleLedger.fpr",
 	"title": "SimpleLedger",
 	"versionInfo": {
