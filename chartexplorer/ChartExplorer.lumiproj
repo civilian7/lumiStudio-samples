@@ -1,6 +1,12 @@
 {
 	"main": "src/ChartExplorer.fpr",
 	"title": "Chart Explorer",
+	"versionInfo": { "version": "0.1.0" },
+	"configurations": {
+		"Debug": { "defines": ["DEBUG"], "optimization": 0, "optimize": false, "debugInfo": true, "assertions": true, "runtimePackages": false },
+		"Release": { "defines": ["RELEASE"], "optimization": 2, "optimize": true, "debugInfo": false, "assertions": false, "runtimePackages": false }
+	},
+	"configuration": "Release",
 	"paths": [
 		"src"
 	],

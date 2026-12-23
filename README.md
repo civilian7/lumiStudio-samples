@@ -5,6 +5,7 @@
 | 샘플 | 내용 | 상태 |
 |---|---|---|
 | [lumiZip](#lumizip) | 압축 프로그램 | [내려받아](https://github.com/civilian7/lumiStudio-samples/releases/latest) 쓸 수 있습니다 |
+| [차트 탐색기](chartexplorer) | 차트 129가지와 그리는 소스를 나란히 보여 주는 프로그램 | [내려받아](https://github.com/civilian7/lumiStudio-samples/releases/tag/chartexplorer-v0.1.0) 쓸 수 있습니다 |
 | [SimpleLedger](simpleledger/docs/design.md) | 자영업자를 위한 간편장부 | 개발 중이며 소스만 있습니다 |
 
 ## lumiZip
