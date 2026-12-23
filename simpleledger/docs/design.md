@@ -92,7 +92,6 @@ src/
   IndustryForm                             업종코드 찾기
   Ledger.Dialogs           대화상자 공통, 표를 그리드에 보이기
   PhoneForm                휴대폰에서 받기(QR 코드)
-  Ledger.Pictures          맞춤 크기에서 이어서 확대하는 사진
   Ledger.Pasting           클립보드의 사진
   Ledger.Charts            현황판의 차트와 색
   Ledger.Printing          표를 종이에 나누어 그리기

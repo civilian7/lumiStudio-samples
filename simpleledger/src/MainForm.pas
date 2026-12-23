@@ -31,13 +31,13 @@ uses
   Vcl.Direct2D,
   Vcl.NavView,
   Vcl.Splitter,
+  Vcl.ImageBox,
   Vcl.DateTimePicker,
   Ledger.Types,
   Ledger.Store,
   Ledger.Accounts,
   Ledger.Inbox,
   Ledger.Receipts,
-  Ledger.Pictures,
   Ledger.DaysOff,
   Ledger.Dashboard;
 {$ENDREGION}
@@ -157,6 +157,7 @@ type
     ConfirmReceiptButton: TButton;
     ReceiptSplitter: TSplitter;
     PicturePanel: TPanel;
+    ReceiptPicture: TImageBox;
     ZoomPanel: TPanel;
     FitButton: TButton;
     ZoomOutButton: TButton;
@@ -313,7 +314,6 @@ type
     FEdited: TDictionary<Int64, TReceiptDraft>;
     { whose picture and values are shown; 0 none }
     FShownReceipt: Int64;
-    ReceiptPicture: TFittedPicture;
     FReceiptAccounts: TArray<TAccountChoice>;
     { what the entries of TreatmentCombo stand for, after the first, which is the proposal of each item }
     FTreatments: TArray<TDecision>;
@@ -509,13 +509,6 @@ begin
   RestorePages;
   FEdited := TDictionary<Int64, TReceiptDraft>.Create;
   OnDropFiles := FilesDropped;
-  ReceiptPicture := TFittedPicture.Create(Self);
-  ReceiptPicture.Name := 'ReceiptPicture';
-  ReceiptPicture.Parent := PicturePanel;
-  ReceiptPicture.Align := alClient;
-  ReceiptPicture.ReadOnly := True;
-  ReceiptPicture.ShowInfo := False;
-  ReceiptPicture.OnDblClick := PictureDblClick;
   KeyPreview := True;
   OnKeyDown := WindowKeyDown;
   FFilling := True;
@@ -2298,7 +2291,6 @@ begin
   if Receipt.Id <> FShownReceipt then
   begin
     FShownReceipt := Receipt.Id;
-    ReceiptPicture.Fit;
     ReceiptPicture.Data := if Receipt.Id = 0 then nil else PictureOf(FStore, Receipt.Id);
   end;
 

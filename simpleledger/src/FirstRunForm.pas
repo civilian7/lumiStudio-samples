@@ -18,7 +18,6 @@ uses
   Vcl.Buttons,
   Vcl.ButtonTypes,
   Vcl.Panel,
-  Vcl.Base.Controls,
   Vcl.Wizard,
   Ledger.Types,
   Ledger.Store;
@@ -27,7 +26,8 @@ uses
 type
   TFirstRunWindow = class(TForm)
   published
-    BusinessPanel: TPanel;
+    Wizard: TWizard;
+    BusinessPage: TWizardPage;
     NameEditLabel: TLabel;
     NameEdit: TEdit;
     OpenedPickerLabel: TLabel;
@@ -38,11 +38,13 @@ type
     AddressEditLabel: TLabel;
     AddressEdit: TEdit;
     AddressOptionLabel: TLabel;
+    VatPage: TWizardPage;
     VatPanel: TPanel;
     GeneralRadio: TRadioButton;
     SimpleRadio: TRadioButton;
     ExemptRadio: TRadioButton;
     SmallCheck: TCheckBox;
+    IndustryPage: TWizardPage;
     IndustryPanel: TPanel;
     IncomeComboLabel: TLabel;
     IncomeCombo: TComboBox;
@@ -54,11 +56,12 @@ type
     ScaleComboLabel: TLabel;
     ScaleCombo: TComboBox;
     ProfessionalCheck: TCheckBox;
+    PinPage: TWizardPage;
     PinPanel: TPanel;
     OpenRadio: TRadioButton;
     PinRadio: TRadioButton;
     PinNoteLabel: TLabel;
-    SummaryPanel: TPanel;
+    SummaryPage: TWizardPage;
     NameCaption: TLabel;
     NameValue: TLabel;
     OpenedCaption: TLabel;
@@ -78,7 +81,6 @@ type
     PinCaption: TLabel;
     PinValue: TLabel;
     procedure WindowShow(Sender: TObject);
-    procedure WindowKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure CodeChange(Sender: TObject);
     procedure FindClick(Sender: TObject);
     procedure PageChanging(ASender: TObject; AFromIndex, AToIndex: Integer; var AAllow: Boolean);
@@ -87,22 +89,11 @@ type
     procedure WizardCancel(Sender: TObject);
   private
     FFilling: Boolean;
-    Wizard: TWizard;
-    BusinessPage: TWizardPage;
-    VatPage: TWizardPage;
-    IndustryPage: TWizardPage;
-    PinPage: TWizardPage;
-    SummaryPage: TWizardPage;
     FStore: TLedgerStore;
-    { a panel of the form becomes a step }
-    function AddStep(const ACaption: string; APanel: TPanel): TWizardPage;
-    procedure BuildSteps;
     function EnteredBusiness: TBusiness;
     procedure FocusFirst;
     procedure ShowSummary;
     procedure Save;
-  public
-    destructor Destroy; override;
   end;
 
 { False when the user gave up: the file still has no book }
@@ -113,7 +104,7 @@ implementation
 {$REGION 'uses'}
 uses
   System.UITypes,
-  Winapi.Windows,
+  Vcl.Themes,
   Ledger.Industries,
   Ledger.Dialogs,
   IndustryForm,
@@ -126,7 +117,6 @@ function StartFirstBook(AStore: TLedgerStore): Boolean;
 begin
   var Window := autofree TFirstRunWindow.Create(nil);
   Window.FStore := AStore;
-  Window.BuildSteps;
   FillCombo(Window.IncomeCombo, ['사업소득 (40)', '부동산임대 (30)'], 0);
   FillCombo(Window.ScaleCombo, ScaleGroupNames, 0);
   Window.OpenedPicker.Clear;
@@ -136,53 +126,14 @@ begin
     EditPin(AStore);
 end;
 
-function TFirstRunWindow.AddStep(const ACaption: string; APanel: TPanel): TWizardPage;
-begin
-  Result := Wizard.AddPage(ACaption);
-  APanel.Parent := Result;
-end;
-
-procedure TFirstRunWindow.BuildSteps;
-begin
-  Wizard := TWizard.Create(Self);
-  Wizard.Name := 'Wizard';
-  Wizard.Parent := Self;
-  Wizard.Align := alClient;
-  Wizard.ShowSteps := wsLeft;
-  BusinessPage := AddStep('사업장', BusinessPanel);
-  VatPage := AddStep('과세유형', VatPanel);
-  IndustryPage := AddStep('업종', IndustryPanel);
-  PinPage := AddStep('장부 보호', PinPanel);
-  SummaryPage := AddStep('확인', SummaryPanel);
-  Wizard.OnPageChanging := PageChanging;
-  Wizard.OnPageChanged := PageChanged;
-  Wizard.OnFinish := WizardFinish;
-  Wizard.OnCancel := WizardCancel;
-  KeyPreview := True;
-  OnKeyDown := WindowKeyDown;
-end;
-
-{ before its steps, which the window owns: one that goes first makes TWizard look for those already gone }
-destructor TFirstRunWindow.Destroy;
-begin
-  FreeAndNil(Wizard);
-  inherited;
-end;
-
 procedure TFirstRunWindow.WindowShow(Sender: TObject);
 begin
+  for var Panel in [VatPanel, IndustryPanel, PinPanel] do
+    Panel.Color := Theme('bg');
+  Wizard.BtnNext.Variant := bvPrimary;
   Wizard.BtnFinish.Variant := bvPrimary;
   Wizard.BtnCancel.Cancel := True;
   FocusFirst;
-end;
-
-{ Enter goes on, except on a button, which it presses }
-procedure TFirstRunWindow.WindowKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
-begin
-  if (Key <> VK_RETURN) or (Shift <> []) or (ActiveControl is TButton) then
-    Exit;
-  Key := 0;
-  Wizard.GoNext;
 end;
 
 procedure TFirstRunWindow.FocusFirst;

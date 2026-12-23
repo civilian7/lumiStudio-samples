@@ -791,6 +791,13 @@ form MainWindow: TMainWindow {
           }
           PicturePanel: TPanel {
             Align = alClient
+            ReceiptPicture: TImageBox {
+              Align = alClient
+              ShowInfo = false
+              ZoomOutToFit = true
+              ReadOnly = true
+              OnDblClick = PictureDblClick
+            }
           }
         }
       }

@@ -8,6 +8,7 @@ form PictureWindow: TPictureWindow {
   Picture: TImageBox {
     Align = alClient
     ShowZoomBar = true
+    ZoomOutToFit = true
     ReadOnly = true
   }
 }
