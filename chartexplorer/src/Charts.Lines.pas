@@ -10,9 +10,9 @@ implementation
 uses
   System.Math,
   Vcl.Chart,
-  Vcl.Chart.Core.Types,
-  Vcl.Chart.Core.Color,
-  Vcl.Chart.Core.Trace,
+  Charting.Types,
+  Charting.Color,
+  Charting.Trace,
   ChartData,
   ChartCatalog;
 {$ENDREGION}
@@ -95,8 +95,8 @@ procedure DrawGradientLine(Chart: TChart; Data: TChartData);
 begin
   var Trace := Chart.Figure.AddScatter(Data.Dates('dates'), Data.Numbers('mean'), '일평균 기온');
   Trace.Line.Gradient := True;
-  Trace.Line.Color := CPParseColor('#D62728', Trace.Line.Color);
-  Trace.Line.Color2 := CPParseColor('#1F77B4', Trace.Line.Color);
+  Trace.Line.Color := ParseColor('#D62728', Trace.Line.Color);
+  Trace.Line.Color2 := ParseColor('#1F77B4', Trace.Line.Color);
 
   Chart.Figure.Layout.XAxis.AxisType := cpatDate;
   Chart.Figure.Layout.YAxis.LabelFormat := '{value}°C';
@@ -111,7 +111,7 @@ begin
   var Colors: TArray<TChartColor>;
   SetLength(Colors, Length(Highs));
   for var I := 0 to High(Highs) do
-    Colors[I] := CPColorscale('Jet', EnsureRange((Highs[I] + 10) / 50, 0, 1));
+    Colors[I] := ColorscaleAt('Jet', EnsureRange((Highs[I] + 10) / 50, 0, 1));
   Trace.SegColors := Colors;
 
   Chart.Figure.Layout.XAxis.AxisType := cpatDate;
@@ -186,8 +186,8 @@ procedure DrawArea(Chart: TChart; Data: TChartData);
 begin
   var Trace := Chart.Figure.AddArea(Data.Numbers('years'), Data.Numbers('gdpPerCapita'), '1인당 GDP');
   Trace.Fill.Gradient := True;
-  Trace.Fill.Color := CPParseColor('#1F77B4CC', Trace.Fill.Color);
-  Trace.Fill.Color2 := CPParseColor('#1F77B411', Trace.Fill.Color);
+  Trace.Fill.Color := ParseColor('#1F77B4CC', Trace.Fill.Color);
+  Trace.Fill.Color2 := ParseColor('#1F77B411', Trace.Fill.Color);
 
   Chart.Figure.Layout.XAxis.SetRange(1960, 2024);
   Chart.Figure.Layout.XAxis.TickFormat := '0';
@@ -235,7 +235,7 @@ procedure DrawAreaRange(Chart: TChart; Data: TChartData);
 begin
   var Dates := Data.Dates('dates');
   var Band := Chart.Figure.AddAreaRange(Dates, Data.Numbers('low'), Data.Numbers('high'), '최저~최고');
-  Band.Fill.Color := CPParseColor('#FF7F0E66', Band.Fill.Color);
+  Band.Fill.Color := ParseColor('#FF7F0E66', Band.Fill.Color);
   Band.Line.Color := Band.Fill.Color;
   Paint(Chart.Figure.AddScatter(Dates, Data.Numbers('mean'), '평균'), 3);
 
@@ -257,7 +257,7 @@ begin
   begin
     Bands[I].XMin := STARTS[I];
     Bands[I].XMax := if I < High(STARTS) then STARTS[I + 1] else 2024;
-    Bands[I].Color := CPParseColor(COLORS[I], Trace.Fill.Color);
+    Bands[I].Color := ParseColor(COLORS[I], Trace.Fill.Color);
   end;
   Trace.XBands := Bands;
 

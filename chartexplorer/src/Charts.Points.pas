@@ -10,9 +10,9 @@ implementation
 uses
   System.Math,
   Vcl.Chart,
-  Vcl.Chart.Core.Types,
-  Vcl.Chart.Core.Color,
-  Vcl.Chart.Core.Trace,
+  Charting.Types,
+  Charting.Color,
+  Charting.Trace,
   ChartData,
   ChartCatalog;
 {$ENDREGION}
@@ -45,7 +45,7 @@ begin
     Trace.Marker.Shape := SHAPES[I];
     Trace.Marker.Size := 9;
     Trace.Marker.BorderWidth := 1;
-    Trace.Marker.BorderColor := CPParseColor('#FFFFFF', Trace.Marker.Color);
+    Trace.Marker.BorderColor := ParseColor('#FFFFFF', Trace.Marker.Color);
   end;
 
   Chart.Figure.Layout.XAxis.Title := '부리 길이(mm)';
@@ -70,7 +70,7 @@ begin
       Inc(Turn);
     if Turn = Length(Known) then
       Known := Known + [Regions[I]];
-    Colors[I] := CPDimAlpha(CPColorwayAt(Turn), 0.7);
+    Colors[I] := DimAlpha(ColorwayAt(Turn), 0.7);
   end;
 
   var Trace := Chart.Figure.AddBubble(Data.Numbers('gdpPerCapita'), Data.Numbers('lifeExpectancy'), Sizes);

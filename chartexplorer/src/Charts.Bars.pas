@@ -10,10 +10,10 @@ implementation
 uses
   System.SysUtils,
   Vcl.Chart,
-  Vcl.Chart.Core.Types,
-  Vcl.Chart.Core.Color,
-  Vcl.Chart.Core.Figure,
-  Vcl.Chart.Core.Trace,
+  Charting.Types,
+  Charting.Color,
+  Charting.Figure,
+  Charting.Trace,
   ChartData,
   ChartCatalog;
 {$ENDREGION}
@@ -45,7 +45,7 @@ begin
   var Colors: TArray<TChartColor>;
   SetLength(Colors, Length(Countries));
   for var I := 0 to High(Colors) do
-    Colors[I] := if Countries[I] = '한국' then CPColorwayAt(3) else CPColorwayAt(7);
+    Colors[I] := if Countries[I] = '한국' then ColorwayAt(3) else ColorwayAt(7);
   Trace.Marker.ColorArray := Colors;
 
   NameAxis(Chart.Figure.Layout.XAxis, Countries);

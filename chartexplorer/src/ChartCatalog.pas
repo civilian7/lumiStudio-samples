@@ -10,7 +10,7 @@ interface
 uses
   System.Generics.Collections,
   Vcl.Chart,
-  Vcl.Chart.Core.Trace,
+  Charting.Trace,
   ChartData;
 {$ENDREGION}
 
@@ -58,7 +58,7 @@ uses
   System.SysUtils,
   System.Classes,
   Winapi.Windows,
-  Vcl.Chart.Core.Color;
+  Charting.Color;
 {$ENDREGION}
 
 var
@@ -91,7 +91,7 @@ end;
 
 procedure Paint(ATrace: TChartTrace; ATurn: Integer);
 begin
-  var Color := CPColorwayAt(ATurn);
+  var Color := ColorwayAt(ATurn);
   ATrace.Line.Color := Color;
   ATrace.Marker.Color := Color;
   ATrace.Fill.Color := Color;

@@ -9,9 +9,9 @@ implementation
 {$REGION 'uses'}
 uses
   Vcl.Chart,
-  Vcl.Chart.Core.Types,
-  Vcl.Chart.Core.Color,
-  Vcl.Chart.Core.Trace,
+  Charting.Types,
+  Charting.Color,
+  Charting.Trace,
   ChartData,
   ChartCatalog;
 {$ENDREGION}

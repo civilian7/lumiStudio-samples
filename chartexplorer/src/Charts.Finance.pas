@@ -10,8 +10,8 @@ implementation
 uses
   System.Types,
   Vcl.Chart,
-  Vcl.Chart.Core.Types,
-  Vcl.Chart.Core.Figure,
+  Charting.Types,
+  Charting.Figure,
   ChartData,
   ChartCatalog;
 {$ENDREGION}

@@ -10,9 +10,9 @@ implementation
 uses
   System.Math,
   Vcl.Chart,
-  Vcl.Chart.Core.Types,
-  Vcl.Chart.Core.Color,
-  Vcl.Chart.Core.Trace,
+  Charting.Types,
+  Charting.Color,
+  Charting.Trace,
   ChartData,
   ChartCatalog;
 {$ENDREGION}
@@ -57,7 +57,7 @@ begin
   for var I := 0 to High(Depths) do
   begin
     Heights[I] := -Depths[I];
-    Colors[I] := CPColorscale('Jet', EnsureRange(Depths[I] / 600, 0, 1));
+    Colors[I] := ColorscaleAt('Jet', EnsureRange(Depths[I] / 600, 0, 1));
   end;
 
   var Trace := Chart.Figure.AddScatter3D(Data.Numbers('longitude'), Data.Numbers('latitude'), Heights, '진원');
@@ -73,7 +73,7 @@ begin
   { the track on the floor, the wind as the height }
   var Trace := Chart.Figure.AddLine3D(Data.Numbers('longitude'), Data.Numbers('latitude'), Data.Numbers('wind'), '최대 풍속');
   Trace.Line.Width := 3;
-  Trace.Line.Color := CPColorwayAt(3);
+  Trace.Line.Color := ColorwayAt(3);
 
   LookFrom(Chart, 45, 28, 4);
 end;
@@ -90,7 +90,7 @@ begin
   end;
 
   var Trace := Chart.Figure.AddBubble3D(Income, Data.Numbers('lifeExpectancy'), Data.Numbers('fertility'), Sizes, '나라');
-  Trace.Marker.Color := CPDimAlpha(CPColorwayAt(0), 0.75);
+  Trace.Marker.Color := DimAlpha(ColorwayAt(0), 0.75);
 
   LookFrom(Chart, 110, 18, 4);
 end;
@@ -141,7 +141,7 @@ begin
 
   for var I := 0 to 4 do
   begin
-    Chart.Figure.AddBar3D([Amounts[I]], Below, Data.Texts('kinds')[I]).Fill.Color := CPColorwayAt(I);
+    Chart.Figure.AddBar3D([Amounts[I]], Below, Data.Texts('kinds')[I]).Fill.Color := ColorwayAt(I);
 
     var Above := Copy(Below[0]);
     for var J := 0 to High(Above) do
@@ -170,7 +170,7 @@ begin
     var RowColors: TArray<TChartColor> := [];
     for var J := 0 to (Length(Line) div 6 div Step) - 1 do
     begin
-      var Pixel := CPParseColor('#' + Copy(Line, J * Step * 6 + 1, 6), Default(TChartColor));
+      var Pixel := ParseColor('#' + Copy(Line, J * Step * 6 + 1, 6), Default(TChartColor));
       var Red := (Pixel.Value shr 16) and 255;
       var Green := (Pixel.Value shr 8) and 255;
       var Blue := Pixel.Value and 255;

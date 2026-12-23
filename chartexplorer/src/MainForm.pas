@@ -15,7 +15,7 @@ uses
   Vcl.PageControl,
   Vcl.TextEditor.CodeEditor,
   Vcl.Chart,
-  Vcl.Chart.Core.Figure,
+  Charting.Figure,
   ChartData,
   ChartCatalog;
 {$ENDREGION}

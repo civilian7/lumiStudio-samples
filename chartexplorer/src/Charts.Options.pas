@@ -11,10 +11,10 @@ uses
   System.SysUtils,
   System.Types,
   Vcl.Chart,
-  Vcl.Chart.Core.Types,
-  Vcl.Chart.Core.Color,
-  Vcl.Chart.Core.Figure,
-  Vcl.Chart.Core.Trace,
+  Charting.Types,
+  Charting.Color,
+  Charting.Figure,
+  Charting.Trace,
   ChartData,
   ChartCatalog;
 {$ENDREGION}
@@ -110,10 +110,10 @@ begin
   Chart.Figure.AddScatter(Copy(Years, 1), Growth, '1인당 GDP 증가율(달러 기준)');
 
   var Layout := Chart.Figure.Layout;
-  Layout.AddMarkArea(1997, 1998, '외환위기', CPParseColor('#D6272833', Layout.LabelColor));
-  Layout.AddMarkArea(2008, 2009, '금융위기', CPParseColor('#D6272833', Layout.LabelColor));
-  Layout.AddMarkLine(cpmlHorizontal, Total / Length(Growth), Format('평균 %.1f%%', [Total / Length(Growth)]), CPColorwayAt(5), mlpInsideStartTop);
-  Layout.AddMarkPoint(Years[Best + 1], Growth[Best], Format('%.0f%%', [Growth[Best]]), CPColorwayAt(3));
+  Layout.AddMarkArea(1997, 1998, '외환위기', ParseColor('#D6272833', Layout.LabelColor));
+  Layout.AddMarkArea(2008, 2009, '금융위기', ParseColor('#D6272833', Layout.LabelColor));
+  Layout.AddMarkLine(cpmlHorizontal, Total / Length(Growth), Format('평균 %.1f%%', [Total / Length(Growth)]), ColorwayAt(5), mlpInsideStartTop);
+  Layout.AddMarkPoint(Years[Best + 1], Growth[Best], Format('%.0f%%', [Growth[Best]]), ColorwayAt(3));
   Layout.XAxis.SetRange(1960, 2024);
   Layout.XAxis.TickFormat := '0';
   Layout.YAxis.LabelFormat := '{value}%';
@@ -146,7 +146,7 @@ begin
   for var I := 0 to High(Means) do
   begin
     var Step := if Means[I] < 0 then 0 else if Means[I] < 10 then 1 else if Means[I] < 20 then 2 else 3;
-    PointColors[I] := CPParseColor(COLORS[Step], Trace.Marker.Color);
+    PointColors[I] := ParseColor(COLORS[Step], Trace.Marker.Color);
   end;
   Trace.Marker.ColorArray := PointColors;
 
@@ -155,7 +155,7 @@ begin
   for var I := 0 to High(NAMES) do
   begin
     Pieces[I].Text := NAMES[I];
-    Pieces[I].Color := CPParseColor(COLORS[I], Trace.Marker.Color);
+    Pieces[I].Color := ParseColor(COLORS[I], Trace.Marker.Color);
   end;
   Chart.Figure.Layout.VisualMapPieces := Pieces;
 
@@ -210,8 +210,8 @@ begin
   Note.X01 := 0.3;
   Note.Y01 := 0.35;
   Note.HAlign := ctaCenter;
-  Note.Color := CPParseColor('#FFFFFF', Note.Color);
-  Note.BgColor := CPParseColor('#D62728', Note.Color);
+  Note.Color := ParseColor('#FFFFFF', Note.Color);
+  Note.BgColor := ParseColor('#D62728', Note.Color);
   Note.HasBg := True;
   Note.Opacity := 0.9;
   Note.FontSize := 13;

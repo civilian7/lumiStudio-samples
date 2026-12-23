@@ -10,10 +10,10 @@ implementation
 uses
   System.SysUtils,
   Vcl.Chart,
-  Vcl.Chart.Core.Types,
-  Vcl.Chart.Core.Color,
-  Vcl.Chart.Core.Figure,
-  Vcl.Chart.Core.Trace,
+  Charting.Types,
+  Charting.Color,
+  Charting.Figure,
+  Charting.Trace,
   ChartData,
   ChartCatalog;
 {$ENDREGION}
@@ -96,7 +96,7 @@ begin
   begin
     SetLength(Pixels[I], Length(Rows[I]) div 6);
     for var J := 0 to High(Pixels[I]) do
-      Pixels[I][J] := CPParseColor('#' + Copy(Rows[I], J * 6 + 1, 6), Default(TChartColor));
+      Pixels[I][J] := ParseColor('#' + Copy(Rows[I], J * 6 + 1, 6), Default(TChartColor));
   end;
   Chart.Figure.AddImage(Pixels);
 end;
@@ -126,7 +126,7 @@ begin
     var Trace := Chart.Figure.AddRadar(Scores[I], Axes, Tops, Bottoms);
     Trace.Name := Countries[I];
     Paint(Trace, I);
-    Trace.Fill.Color := CPDimAlpha(CPColorwayAt(I), 0.15);
+    Trace.Fill.Color := DimAlpha(ColorwayAt(I), 0.15);
   end;
 end;
 
@@ -165,7 +165,7 @@ begin
     for var J := 0 to 15 do
       Tops[J] := Tops[J] + Hours[I][J];
 
-    var Trace := Chart.Figure.AddPolarBar(Positions(16), Tops, Bottoms, CPColorwayAt(I), Speeds[I]);
+    var Trace := Chart.Figure.AddPolarBar(Positions(16), Tops, Bottoms, ColorwayAt(I), Speeds[I]);
     Paint(Trace, I);
     Trace.Polar.RMax := Longest;
     Trace.Polar.Primary := I = 0;
@@ -190,8 +190,8 @@ end;
 procedure DrawPolygon(Chart: TChart; Data: TChartData);
 begin
   var Trace := Chart.Figure.AddPolygon(Data.Numbers('longitude'), Data.Numbers('latitude'), '제주도');
-  Trace.Fill.Color := CPParseColor('#54A24B99', Trace.Fill.Color);
-  Trace.Line.Color := CPParseColor('#2F6B2A', Trace.Line.Color);
+  Trace.Fill.Color := ParseColor('#54A24B99', Trace.Fill.Color);
+  Trace.Line.Color := ParseColor('#2F6B2A', Trace.Line.Color);
 
   Chart.Figure.Layout.XAxis.Title := '경도';
   Chart.Figure.Layout.YAxis.Title := '위도';
