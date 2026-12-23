@@ -6,7 +6,7 @@ unit Ledger.Schema;
 interface
 
 const
-  SchemaVersion = 9;
+  SchemaVersion = 10;
 
 { the statements that make version AVersion of the version before }
 function SchemaStatements(AVersion: Integer): TArray<string>;
@@ -416,6 +416,50 @@ const
       ('other_expense', '교육비')
     ''');
 
+  { the pictures of receipts before they are in the book. A picture is kept once: here while it waits, with the entry when it
+    is booked }
+  Version10: array[0..4] of string = (
+    { those that came with a payment had their dashes, and were not seen to be the same as others }
+    'UPDATE OR IGNORE partner SET reg_no = replace(reg_no, ''-'', '''') WHERE reg_no LIKE ''%-%''',
+    '''
+    CREATE TABLE receipt (
+      id            INTEGER PRIMARY KEY,
+      ledger_id     INTEGER NOT NULL REFERENCES ledger (id) ON DELETE CASCADE,
+      name          TEXT NOT NULL CHECK (name <> ''),
+      digest        TEXT NOT NULL,
+      content       BLOB,
+      attachment_id INTEGER UNIQUE REFERENCES attachment (id) ON DELETE CASCADE,
+      created       INTEGER NOT NULL DEFAULT 0 CHECK (created IN (0, 1)),
+      state         INTEGER NOT NULL DEFAULT 0 CHECK (state BETWEEN 0 AND 4),
+      reading       TEXT NOT NULL DEFAULT '',
+      model         TEXT NOT NULL DEFAULT '',
+      approval_no   TEXT NOT NULL DEFAULT '',
+      added_at      TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+      decided_at    TEXT NOT NULL DEFAULT '',
+      CHECK ((content IS NULL) = (attachment_id IS NOT NULL)),
+      CHECK ((state = 3) = (attachment_id IS NOT NULL)),
+      UNIQUE (ledger_id, digest))
+    ''',
+    'CREATE INDEX receipt_by_state ON receipt (ledger_id, state)',
+    { the picture waits again when its entry goes }
+    '''
+    CREATE TRIGGER receipt_entry_deleted BEFORE DELETE ON entry
+    BEGIN
+      UPDATE receipt
+      SET content = (SELECT a.content FROM attachment a WHERE a.id = receipt.attachment_id),
+        attachment_id = NULL, created = 0, decided_at = '', state = CASE WHEN reading = '' THEN 0 ELSE 1 END
+      WHERE attachment_id IN (SELECT a.id FROM attachment a WHERE a.entry_id = OLD.id);
+    END
+    ''',
+    '''
+    CREATE TABLE reading_cost (
+      month         TEXT NOT NULL,
+      model         TEXT NOT NULL,
+      input_tokens  INTEGER NOT NULL,
+      output_tokens INTEGER NOT NULL,
+      PRIMARY KEY (month, model)) WITHOUT ROWID
+    ''');
+
 function SchemaStatements(AVersion: Integer): TArray<string>;
 begin
   Result := nil;
@@ -446,6 +490,9 @@ begin
         Result := Result + [Statement];
     9:
       for var Statement in Version9 do
+        Result := Result + [Statement];
+    10:
+      for var Statement in Version10 do
         Result := Result + [Statement];
   end;
 end;

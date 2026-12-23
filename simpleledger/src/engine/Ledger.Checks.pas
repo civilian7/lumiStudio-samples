@@ -52,7 +52,8 @@ implementation
 {$REGION 'uses'}
 uses
   Ledger.Depreciation,
-  Ledger.Inbox;
+  Ledger.Inbox,
+  Ledger.Receipts;
 {$ENDREGION}
 
 function KeepUntil(AYear: Integer): string;
@@ -175,6 +176,10 @@ begin
   var Waiting := WaitingCount(AStore, ALedgerId, FirstDay(AYear), LastDay(AYear));
   if Waiting > 0 then
     Add(flWarning, 'inbox', '받은 내역 ' + IntToStr(Waiting) + '건을 아직 확정하거나 제외하지 않았습니다.', '');
+
+  var Pictures := WaitingReceipts(AStore, ALedgerId, AYear);
+  if Pictures > 0 then
+    Add(flWarning, 'receipts', '영수증 ' + IntToStr(Pictures) + '장을 아직 확정하거나 버리지 않았습니다.', '');
 
   { the stock }
   var Stock := AStore.InventoryOf(ALedgerId, AYear);

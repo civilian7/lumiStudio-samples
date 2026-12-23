@@ -11,6 +11,7 @@ uses
   System.Classes,
   System.Math,
   System.Lunar,
+  System.Generics.Collections,
   Winapi.Windows,
   Vcl.WinControls,
   Vcl.WinForms,
@@ -29,10 +30,13 @@ uses
   Vcl.ExtCtrls,
   Vcl.Direct2D,
   Vcl.NavView,
+  Vcl.ImageBox,
+  Vcl.DateTimePicker,
   Ledger.Types,
   Ledger.Store,
   Ledger.Accounts,
   Ledger.Inbox,
+  Ledger.Receipts,
   Ledger.DaysOff,
   Ledger.Dashboard;
 {$ENDREGION}
@@ -121,6 +125,37 @@ type
     DecideButton: TButton;
     OriginalLabel: TLabel;
     InboxGrid: TGrid;
+    KindBar: TPanel;
+    KindSwitch: TSegmentedButton;
+    ReceiptPanel: TPanel;
+    ReceiptBar: TPanel;
+    AddReceiptButton: TButton;
+    PhoneButton: TButton;
+    PastePictureButton: TButton;
+    TakeReceiptBackButton: TButton;
+    DiscardButton: TButton;
+    ReceiptStateCombo: TComboBox;
+    ReceiptSide: TPanel;
+    ReceiptFields: TPanel;
+    ReceiptDayLabel: TLabel;
+    ReceiptDayPicker: TDateTimePicker;
+    ReceiptShopLabel: TLabel;
+    ReceiptShopEdit: TEdit;
+    ReceiptTotalLabel: TLabel;
+    ReceiptTotalEdit: TEdit;
+    ReceiptVatLabel: TLabel;
+    ReceiptVatEdit: TEdit;
+    ReceiptEvidenceLabel: TLabel;
+    ReceiptEvidenceCombo: TComboBox;
+    ReceiptAccountLabel: TLabel;
+    ReceiptAccountCombo: TComboBox;
+    AccountOriginLabel: TLabel;
+    SamePaymentCheck: TCheckBox;
+    ReceiptNoticeLabel: TLabel;
+    OpenReceiptButton: TButton;
+    ConfirmReceiptButton: TButton;
+    ReceiptPicture: TImageBox;
+    ReceiptGrid: TGrid;
     AssetPage: TPageTabSheet;
     AssetBar: TPanel;
     NewAssetButton: TButton;
@@ -241,6 +276,20 @@ type
     procedure BindClick(Sender: TObject);
     procedure AccountsClick(Sender: TObject);
     procedure CheckDblClick(Sender: TObject);
+    procedure KindChange(Sender: TObject);
+    procedure AddReceiptClick(Sender: TObject);
+    procedure PhoneClick(Sender: TObject);
+    procedure PastePictureClick(Sender: TObject);
+    procedure WindowKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure FilesDropped(Sender: TObject; const AFiles: TArray<string>; X, Y: Single);
+    procedure TakeReceiptBackClick(Sender: TObject);
+    procedure DiscardClick(Sender: TObject);
+    procedure ReceiptEdited(Sender: TObject);
+    procedure ReceiptKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure SamePaymentClick(Sender: TObject);
+    procedure OpenReceiptClick(Sender: TObject);
+    procedure ConfirmReceiptClick(Sender: TObject);
+    procedure PictureDblClick(Sender: TObject);
   private
     FStore: TLedgerStore;
     FLedgers: TArray<TLedger>;
@@ -251,6 +300,13 @@ type
     FExpenses: TArray<TNamedAmount>;
     { the rows of the page of what was received }
     FInbox: TArray<TInboxItem>;
+    { the rows of the receipts; the drafts of those that wait, with what the user has changed }
+    FReceipts: TArray<TReceipt>;
+    FDrafts: TArray<TReceiptDraft>;
+    FEdited: TDictionary<Int64, TReceiptDraft>;
+    { whose picture and values are shown; 0 none }
+    FShownReceipt: Int64;
+    FReceiptAccounts: TArray<TAccountChoice>;
     { what the entries of TreatmentCombo stand for, after the first, which is the proposal of each item }
     FTreatments: TArray<TDecision>;
     { the conditions of the book, without the words }
@@ -315,6 +371,15 @@ type
     procedure ShowWaiting(ALastBefore: Int64);
     function LastReceived: Int64;
     procedure UpdateInbox;
+    function ShowsReceipts: Boolean;
+    function ReceiptList: TReceiptList;
+    function SelectedReceipts: TArray<Integer>;
+    procedure LoadReceipts;
+    procedure ShowReceipts;
+    procedure ShowReceipt(AIndex: Integer);
+    procedure UpdateReceipts;
+    procedure AddReceipts(const AFiles: TArray<string>);
+    procedure ShowAdded(AAdded: Integer; const AProblems: TArray<string>);
     { a day of the chosen year: today, if it is in it }
     function DefaultDay: string;
     procedure OpenEntry(AId: Int64);
@@ -347,7 +412,12 @@ uses
   Ledger.Printing,
   Ledger.Charts,
   Ledger.Dialogs,
+  Ledger.Readings,
+  Ledger.PhoneLink,
+  Ledger.Pasting,
   EntryForm,
+  PictureForm,
+  PhoneForm,
   PeriodForm,
   FilterForm,
   ManyForm,
@@ -399,6 +469,7 @@ const
 
 destructor TMainWindow.Destroy;
 begin
+  FEdited.Free;
   FCalendar.Free;
   FStore.Free;
   inherited;
@@ -429,11 +500,20 @@ begin
     TPageAccess(Page).Color := Theme('bg');
   Desk.Color := Theme('panel.bg');
   RestorePages;
+  FEdited := TDictionary<Int64, TReceiptDraft>.Create;
+  OnDropFiles := FilesDropped;
+  KeyPreview := True;
+  OnKeyDown := WindowKeyDown;
   FFilling := True;
   try
     FillCombo(FormCombo, FormNames, 0);
     FillCombo(StateCombo, InboxStateNames, 0);
     FillInboxChoices;
+    FillCombo(ReceiptStateCombo, ['기다림', '확정', '버림'], 0);
+    var Evidences: TArray<string> := nil;
+    for var Evidence := Low(TEvidence) to High(TEvidence) do
+      Evidences := Evidences + [EvidenceNames[Evidence]];
+    FillCombo(ReceiptEvidenceCombo, Evidences, -1);
     { a list opens with this month; a whole year is long }
     var Month := StrToInt(Copy(DayText(Date), 6, 2));
     FFilter := TEntryFilter.Everything;
@@ -468,6 +548,8 @@ begin
   if not Result then
     Exit;
   FStore.Free;
+  FEdited.Clear;
+  FShownReceipt := 0;
   FStore := Opened;
   Caption := '간편장부 - ' + ExtractFileName(FStore.FileName);
   FillTreatments;
@@ -712,7 +794,7 @@ begin
   else if Pages.ActivePage = BookPage then
     Result := BookGrid
   else if Pages.ActivePage = InboxPage then
-    Result := InboxGrid
+    Result := if ShowsReceipts then ReceiptGrid else InboxGrid
   else if Pages.ActivePage = AssetPage then
     Result := AssetGrid
   else if Pages.ActivePage = PartnerPage then
@@ -1228,6 +1310,8 @@ begin
   begin
     if Pages.ActivePage = BookPage then
       FSheet := BookSheet
+    else if ShowsReceipts then
+      LoadReceipts
     else if Pages.ActivePage = InboxPage then
     begin
       var First := '';
@@ -1255,7 +1339,7 @@ begin
   end;
   FClosed := HasLedger and FStore.IsClosed(LedgerId, Year);
   ClosedLabel.Visible := FClosed;
-  var Waiting := if HasLedger then WaitingCount(FStore, LedgerId) else 0;
+  var Waiting := if HasLedger then WaitingCount(FStore, LedgerId) + WaitingReceipts(FStore, LedgerId) else 0;
   ShowNav(Waiting);
   if Pages.ActivePage <> DashPage then
     ShowSheet(CurrentGrid, FSheet);
@@ -1284,6 +1368,7 @@ begin
     DisposeButton.Caption := if FStore.AssetOf(AssetKey).DisposedOn = '' then '처분...' else '처분 취소';
 
   UpdateInbox;
+  UpdateReceipts;
 
   EditPartnerButton.Enabled := SelectedKey(PartnerGrid) <> 0;
   DeletePartnerButton.Enabled := EditPartnerButton.Enabled;
@@ -1643,7 +1728,7 @@ end;
 function TMainWindow.SelectedItems: TArray<TInboxItem>;
 begin
   Result := nil;
-  if Pages.ActivePage <> InboxPage then
+  if (Pages.ActivePage <> InboxPage) or ShowsReceipts then
     Exit;
   var Rows := InboxGrid.SelectedDataRows;
   if (Length(Rows) = 0) and (InboxGrid.Row >= 0) then
@@ -2118,6 +2203,459 @@ begin
     FFilling := False;
   end;
   RefreshPage;
+end;
+
+{ ---- receipts ---- }
+
+function TMainWindow.ShowsReceipts: Boolean;
+begin
+  Result := (Pages.ActivePage = InboxPage) and (KindSwitch.SelectedIndex = 1);
+end;
+
+function TMainWindow.ReceiptList: TReceiptList;
+begin
+  Result := TReceiptList(ReceiptStateCombo.ItemIndex);
+end;
+
+procedure TMainWindow.KindChange(Sender: TObject);
+begin
+  var Receipts := KindSwitch.SelectedIndex = 1;
+  InboxBar.Visible := not Receipts;
+  DecisionBar.Visible := not Receipts;
+  InboxGrid.Visible := not Receipts;
+  ReceiptPanel.Visible := Receipts;
+  RefreshPage;
+end;
+
+function TMainWindow.SelectedReceipts: TArray<Integer>;
+begin
+  Result := nil;
+  if not ShowsReceipts then
+    Exit;
+  var Rows := ReceiptGrid.SelectedDataRows;
+  if (Length(Rows) = 0) and (ReceiptGrid.Row >= 0) then
+    Rows := [ReceiptGrid.Row];
+  for var RowNo in Rows do
+    if RowNo <= High(FReceipts) then
+      Result := Result + [RowNo];
+end;
+
+procedure TMainWindow.LoadReceipts;
+begin
+  FReceipts := ReceiptsOf(FStore, LedgerId, ReceiptList);
+  FDrafts := nil;
+  if ReceiptList = rlWaiting then
+  begin
+    FDrafts := DraftsOf(FStore, FReceipts);
+    { what the user wrote stays, and tells which payment it is }
+    var AnyEdited := False;
+    for var I := 0 to High(FReceipts) do
+      if FEdited.TryGetValue(FReceipts[I].Id, var Edited) then
+      begin
+        FDrafts[I] := Edited;
+        AnyEdited := True;
+      end;
+    if AnyEdited then
+      MatchDrafts(FStore, FReceipts, FDrafts);
+    for var I := 0 to High(FReceipts) do
+      if FEdited.TryGetValue(FReceipts[I].Id, var Edited) and (Edited.Same.Kind = FDrafts[I].Same.Kind) and
+        (Edited.Same.Id = FDrafts[I].Same.Id) then
+        FDrafts[I].Linked := Edited.Linked;
+  end;
+  FSheet := PictureSheet(FStore, FReceipts, FDrafts, ReceiptList);
+end;
+
+{ the list again, at the same receipt }
+procedure TMainWindow.ShowReceipts;
+begin
+  var RowBefore := ReceiptGrid.Row;
+  RefreshPage;
+  if ReceiptGrid.RowCount > 0 then
+    ReceiptGrid.Row := EnsureRange(RowBefore, 0, ReceiptGrid.RowCount - 1);
+  UpdateButtons;
+end;
+
+procedure TMainWindow.ShowReceipt(AIndex: Integer);
+begin
+  var Receipt := Default(TReceipt);
+  var Draft := Default(TReceiptDraft);
+  Draft.Total := Unknown;
+  Draft.Evidence := Unknown;
+  if AIndex >= 0 then
+    Receipt := FReceipts[AIndex];
+  if Receipt.Id <> FShownReceipt then
+  begin
+    FShownReceipt := Receipt.Id;
+    ReceiptPicture.Data := if Receipt.Id = 0 then nil else PictureOf(FStore, Receipt.Id);
+  end;
+
+  var Check := Default(TReceiptCheck);
+  var Waits := (AIndex >= 0) and (ReceiptList = rlWaiting);
+  if Waits then
+  begin
+    Draft := FDrafts[AIndex];
+    Check := CheckDraft(FStore, Receipt, Draft);
+  end
+  else if Receipt.EntryId <> 0 then
+  begin
+    var Entry := FStore.EntryOf(Receipt.EntryId);
+    Draft.Day := Entry.EntryDate;
+    Draft.Shop := Entry.PartnerName;
+    Draft.Total := Entry.Amount + Entry.Vat;
+    Draft.Vat := Entry.Vat;
+    Draft.Evidence := Ord(Entry.Evidence);
+    Draft.AccountCode := Entry.AccountCode;
+    Draft.SubId := Entry.SubId;
+  end;
+
+  var WasFilling := FFilling;
+  FFilling := True;
+  try
+    ShowDay(ReceiptDayPicker, Draft.Day);
+    ReceiptShopEdit.Text := Draft.Shop;
+    ReceiptTotalEdit.Text := if Draft.Total = Unknown then '' else Won(Draft.Total);
+    ReceiptVatEdit.Text := if AIndex < 0 then '' else Won(Draft.Vat);
+    ReceiptEvidenceCombo.ItemIndex := Draft.Evidence;
+    FReceiptAccounts := AccountChoices(FStore, [ekExpense, ekAssetBuy], Draft.AccountCode, Draft.SubId);
+    FillCombo(ReceiptAccountCombo, AccountCaptions(FReceiptAccounts),
+      if Draft.AccountCode = '' then -1 else IndexOfAccount(FReceiptAccounts, Draft.AccountCode, Draft.SubId));
+    AccountOriginLabel.Caption := AccountOriginNames[Draft.AccountOrigin];
+    SamePaymentCheck.Visible := Waits and (Draft.Same.Kind in [mkEntry, mkReceived, mkOriginal]);
+    SamePaymentCheck.Caption := Draft.Same.Caption;
+    SamePaymentCheck.Checked := Draft.Linked;
+  finally
+    FFilling := WasFilling;
+  end;
+
+  var Fields: TArray<TWinControl> := [ReceiptDayPicker, ReceiptShopEdit, ReceiptTotalEdit, ReceiptVatEdit, ReceiptEvidenceCombo,
+    ReceiptAccountCombo];
+  for var Control in Fields do
+    Control.Enabled := Waits;
+  { what to look at }
+  var Mark := procedure(ALabel: TLabel; AField: TReceiptField)
+    begin
+      ALabel.TextColor := if AField in Check.Fields then Theme('status.danger') else Theme('text');
+    end;
+  Mark(ReceiptDayLabel, rfDay);
+  Mark(ReceiptShopLabel, rfShop);
+  Mark(ReceiptTotalLabel, rfTotal);
+  Mark(ReceiptVatLabel, rfVat);
+  Mark(ReceiptEvidenceLabel, rfEvidence);
+  Mark(ReceiptAccountLabel, rfAccount);
+  ReceiptNoticeLabel.Caption := if Length(Check.Notices) > 0 then string.Join(' ', Check.Notices) else Check.Obstacle;
+end;
+
+procedure TMainWindow.UpdateReceipts;
+begin
+  if not ShowsReceipts then
+    Exit;
+  var Chosen := SelectedReceipts;
+  var Waits := (ReceiptList = rlWaiting) and (Length(Chosen) > 0);
+  AddReceiptButton.Enabled := HasLedger;
+  PhoneButton.Enabled := HasLedger;
+  PastePictureButton.Enabled := HasLedger;
+  TakeReceiptBackButton.Enabled := (ReceiptList <> rlWaiting) and (Length(Chosen) > 0);
+  DiscardButton.Enabled := Waits;
+  ConfirmReceiptButton.Enabled := Waits;
+  OpenReceiptButton.Enabled := (Length(Chosen) = 1) and (ReceiptList <> rlDiscarded);
+  ShowReceipt(if Length(Chosen) = 1 then Chosen[0] else -1);
+  if Length(Chosen) > 1 then
+    ReceiptNoticeLabel.Caption := IntToStr(Length(Chosen)) + '장 선택';
+end;
+
+function KnownNote(ACount: Integer): string;
+begin
+  Result := '이미 넣은 영수증 ' + IntToStr(ACount) + '장은 다시 넣지 않았습니다.';
+end;
+
+procedure TMainWindow.AddReceipts(const AFiles: TArray<string>);
+begin
+  if not HasLedger or (Length(AFiles) = 0) then
+    Exit;
+  var Known := 0;
+  var Added := 0;
+  var Problems: TArray<string> := nil;
+  for var FileName in AFiles do
+    try
+      if AddReceiptFile(FStore, LedgerId, FileName) then
+        Inc(Added)
+      else
+        Inc(Known);
+    except
+      on E: ELedgerError do
+        Problems := Problems + [E.Message];
+    end;
+  if Known > 0 then
+    Problems := [KnownNote(Known)] + Problems;
+  ShowAdded(Added, Problems);
+end;
+
+{ the receipts that wait, at the first of the new ones, and what was refused }
+procedure TMainWindow.ShowAdded(AAdded: Integer; const AProblems: TArray<string>);
+begin
+  OpenPage(InboxPage);
+  ReceiptStateCombo.ItemIndex := Ord(rlWaiting);
+  KindSwitch.SelectedIndex := 1;
+  KindChange(nil);
+  { the new ones are the last }
+  if (AAdded > 0) and (ReceiptGrid.RowCount > 0) then
+    ReceiptGrid.Row := Max(0, ReceiptGrid.RowCount - AAdded);
+  UpdateButtons;
+  if Length(AProblems) > 0 then
+    ShowNote(string.Join(sLineBreak, AProblems));
+end;
+
+procedure TMainWindow.PhoneClick(Sender: TObject);
+begin
+  if not HasLedger then
+    Exit;
+  var Added := ReceiveFromPhone(FStore, LedgerId, PhoneAddresses);
+  if Added > 0 then
+    ShowAdded(Added, nil);
+end;
+
+procedure TMainWindow.PastePictureClick(Sender: TObject);
+begin
+  if not HasLedger then
+    Exit;
+  var Files := CopiedFiles;
+  if Length(Files) > 0 then
+  begin
+    AddReceipts(Files);
+    Exit;
+  end;
+  Guarded(procedure
+    begin
+      var Content := CopiedPicture(var Extension);
+      if Content = nil then
+        raise ELedgerError.Create('클립보드에 사진이 없습니다.');
+      if AddReceipt(FStore, LedgerId, '붙여넣은 사진 ' + FormatDateTime('yyyy-mm-dd hhnnss', Now) + Extension, Content) then
+        ShowAdded(1, nil)
+      else
+        ShowAdded(0, [KnownNote(1)]);
+    end);
+end;
+
+{ Ctrl+V in the page of the receipts; in a field it pastes text }
+procedure TMainWindow.WindowKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  if (Key <> Ord('V')) or (Shift <> [ssCtrl]) or not ShowsReceipts or (ActiveControl is TCustomEdit) then
+    Exit;
+  Key := 0;
+  PastePictureClick(nil);
+end;
+
+procedure TMainWindow.AddReceiptClick(Sender: TObject);
+begin
+  var Dialog := autofree TOpenDialog.Create(nil);
+  Dialog.Filter := '사진|*' + PictureTypes.Replace('|', ';*');
+  Dialog.Options := Dialog.Options + [ofAllowMultiSelect, ofFileMustExist];
+  if Dialog.Execute then
+    AddReceipts(Dialog.Files.ToStringArray);
+end;
+
+procedure TMainWindow.FilesDropped(Sender: TObject; const AFiles: TArray<string>; X, Y: Single);
+begin
+  if Pages.ActivePage = InboxPage then
+    AddReceipts(AFiles);
+end;
+
+{ a field was left or a choice made: what follows from it is shown at once }
+procedure TMainWindow.ReceiptEdited(Sender: TObject);
+begin
+  if FFilling or not ShowsReceipts or (ReceiptList <> rlWaiting) then
+    Exit;
+  var Chosen := -1;
+  for var I := 0 to High(FReceipts) do
+    if FReceipts[I].Id = FShownReceipt then
+      Chosen := I;
+  if Chosen < 0 then
+    Exit;
+  var Draft := FDrafts[Chosen];
+  if not Guarded(procedure
+    begin
+      if Sender = ReceiptDayPicker then
+        Draft.Day := ShownDay(ReceiptDayPicker)
+      else if Sender = ReceiptShopEdit then
+        Draft.Shop := Trim(ReceiptShopEdit.Text)
+      else if Sender = ReceiptTotalEdit then
+        Draft.Total := AmountOf(ReceiptTotalEdit, ReceiptTotalLabel.Caption, Unknown)
+      else if Sender = ReceiptVatEdit then
+        Draft.Vat := AmountOf(ReceiptVatEdit, ReceiptVatLabel.Caption)
+      else if Sender = ReceiptEvidenceCombo then
+        Draft.Evidence := ReceiptEvidenceCombo.ItemIndex
+      else if (Sender = ReceiptAccountCombo) and (ReceiptAccountCombo.ItemIndex >= 0) then
+      begin
+        var Account := FReceiptAccounts[ReceiptAccountCombo.ItemIndex];
+        Draft.AccountCode := Account.AccountCode;
+        Draft.SubId := Account.SubId;
+        Draft.SubName := Account.SubName;
+        Draft.AccountOrigin := aoNone;
+      end;
+    end) then
+  begin
+    ShowReceipt(Chosen);
+    Exit;
+  end;
+  var Before := FDrafts[Chosen];
+  if (Draft.Day = Before.Day) and (Draft.Shop = Before.Shop) and (Draft.Total = Before.Total) and (Draft.Vat = Before.Vat) and
+    (Draft.Evidence = Before.Evidence) and (Draft.AccountCode = Before.AccountCode) and (Draft.SubId = Before.SubId) then
+    Exit;
+  if (Sender = ReceiptShopEdit) and (Draft.AccountCode = '') then
+    ProposeAccount(FStore, FReceipts[Chosen], Draft)
+  else if (Sender = ReceiptEvidenceCombo) or (Sender = ReceiptAccountCombo) then
+    Draft.Vat := DraftVat(FStore, FReceipts[Chosen], Draft);
+  if Sender = ReceiptEvidenceCombo then
+    Draft.Payment := case TEvidence(Draft.Evidence) of
+      evCard: pyCard;
+      evTaxInvoice, evInvoice: pyTransfer;
+    else pyCash;
+  FEdited.AddOrSetValue(FShownReceipt, Draft);
+  ShowReceipts;
+end;
+
+procedure TMainWindow.SamePaymentClick(Sender: TObject);
+begin
+  if FFilling then
+    Exit;
+  for var I := 0 to High(FDrafts) do
+    if (FReceipts[I].Id = FShownReceipt) and (FDrafts[I].Linked <> SamePaymentCheck.Checked) then
+    begin
+      var Draft := FDrafts[I];
+      Draft.Linked := SamePaymentCheck.Checked;
+      FEdited.AddOrSetValue(FShownReceipt, Draft);
+      ShowReceipts;
+      Exit;
+    end;
+end;
+
+procedure TMainWindow.ReceiptKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  if (Key <> VK_RETURN) or (Shift <> []) then
+    Exit;
+  Key := 0;
+  if Sender = ReceiptGrid then
+    ConfirmReceiptClick(nil)
+  else
+    ReceiptEdited(Sender);
+end;
+
+procedure TMainWindow.ConfirmReceiptClick(Sender: TObject);
+begin
+  var Chosen := SelectedReceipts;
+  if (Length(Chosen) = 0) or (ReceiptList <> rlWaiting) then
+    Exit;
+  var Kept := 0;
+  for var Index in Chosen do
+  begin
+    var Receipt := FReceipts[Index];
+    var Draft := FDrafts[Index];
+    { of several only those with nothing to look at }
+    if (Length(Chosen) > 1) and not CheckDraft(FStore, Receipt, Draft).IsClean then
+    begin
+      Inc(Kept);
+      Continue;
+    end;
+    var Vat := VatOfReceipt(FStore, Receipt, Draft);
+    if (Vat <> Unknown) and not Confirm('장부의 부가세 ' + Won(Abs(FStore.EntryOf(Draft.Same.Id).Vat)) + '원을 영수증의 ' + Won(Vat) +
+      '원으로 고칠까요?') then
+      Vat := Unknown;
+    if not Guarded(procedure
+      begin
+        FStore.Atomic(procedure
+          begin
+            var EntryId := ConfirmReceipt(FStore, Receipt, Draft);
+            if Vat <> Unknown then
+              CorrectEntryVat(FStore, EntryId, Vat);
+          end);
+      end) then
+      Break;
+    FEdited.Remove(Receipt.Id);
+  end;
+  var RowBefore := ReceiptGrid.Row;
+  FillChoices;
+  if ReceiptGrid.RowCount > 0 then
+    ReceiptGrid.Row := EnsureRange(RowBefore, 0, ReceiptGrid.RowCount - 1);
+  UpdateButtons;
+  if Kept > 0 then
+    ShowNote('살펴볼 것이 있는 ' + IntToStr(Kept) + '장은 남겼습니다. 하나씩 확정하십시오.');
+end;
+
+{ as an entry to be completed; one that is booked opens its entry }
+procedure TMainWindow.OpenReceiptClick(Sender: TObject);
+begin
+  var Chosen := SelectedReceipts;
+  if Length(Chosen) <> 1 then
+    Exit;
+  var Receipt := FReceipts[Chosen[0]];
+  if ReceiptList = rlBooked then
+    OpenEntry(Receipt.EntryId)
+  else if ReceiptList = rlWaiting then
+  begin
+    var Draft := FDrafts[Chosen[0]];
+    { the picture goes to the entry that is there }
+    if Draft.Linked and (Draft.Same.Kind = mkEntry) then
+    begin
+      OpenEntry(Draft.Same.Id);
+      Exit;
+    end;
+    var Entry := EntryOfDraft(FStore, Receipt, Draft);
+    if Entry.AccountCode = '' then
+      Entry.AccountCode := 'other_expense';
+    if EditEntry(FStore, Entry, procedure(AEntryId: Int64)
+      begin
+        LinkReceipt(FStore, Receipt, Draft, AEntryId);
+      end) then
+    begin
+      FEdited.Remove(Receipt.Id);
+      FillChoices;
+    end;
+  end;
+end;
+
+procedure TMainWindow.TakeReceiptBackClick(Sender: TObject);
+begin
+  var Chosen := SelectedReceipts;
+  if (Length(Chosen) = 0) or (ReceiptList = rlWaiting) then
+    Exit;
+  var Made := 0;
+  for var Index in Chosen do
+    if FReceipts[Index].Made then
+      Inc(Made);
+  if (Made > 0) and not Confirm(IntToStr(Length(Chosen)) + '장을 되돌릴까요? 이 영수증으로 만든 거래 ' + IntToStr(Made) +
+    '건은 장부에서 지워집니다.') then
+    Exit;
+  Guarded(procedure
+    begin
+      FStore.Atomic(procedure
+        begin
+          for var Index in Chosen do
+            TakeBackReceipt(FStore, FReceipts[Index]);
+        end);
+    end);
+  ShowReceipts;
+end;
+
+procedure TMainWindow.DiscardClick(Sender: TObject);
+begin
+  if ReceiptList <> rlWaiting then
+    Exit;
+  Guarded(procedure
+    begin
+      for var Index in SelectedReceipts do
+      begin
+        DiscardReceipt(FStore, FReceipts[Index].Id);
+        FEdited.Remove(FReceipts[Index].Id);
+      end;
+    end);
+  ShowReceipts;
+end;
+
+procedure TMainWindow.PictureDblClick(Sender: TObject);
+begin
+  for var Receipt in FReceipts do
+    if Receipt.Id = FShownReceipt then
+      ShowPicture(Receipt.FileName, PictureOf(FStore, Receipt.Id));
 end;
 
 procedure TMainWindow.CheckDblClick(Sender: TObject);

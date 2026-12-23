@@ -7,7 +7,9 @@ interface
 
 {$REGION 'uses'}
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Ledger.Types,
+  Ledger.Store;
 {$ENDREGION}
 
 type
@@ -15,6 +17,8 @@ type
   TRefusedProc = procedure(const AWhat: string; const AWork: TProc);
 
 procedure RunInboxTests(const AFolder: string; ACheck: TCheckProc; ARefused: TRefusedProc);
+
+function NewBook(const AName: string; AVatType: TVatType; out ALedgerId: Int64): TLedgerStore;
 
 implementation
 
@@ -24,9 +28,7 @@ uses
   System.IOUtils,
   Winapi.Windows,
   Data.Excel.Xlsx.Book,
-  Ledger.Types,
   Ledger.Schema,
-  Ledger.Store,
   Ledger.Checks,
   Ledger.Exchange,
   Ledger.Messages,
@@ -513,7 +515,8 @@ begin
     Store.Exec('DROP INDEX entry_by_sub', []);
     Store.Exec('ALTER TABLE entry DROP COLUMN sub_id', []);
     Store.Exec('ALTER TABLE account DROP COLUMN hidden', []);
-    for var Table in ['recurring_done', 'recurring', 'attachment', 'received_entry', 'received', 'rule', 'source', 'layout', 'tax_plan', 'tax_day', 'holiday', 'shop_week', 'shop_days', 'sub_account'] do
+    Store.Exec('DROP TRIGGER receipt_entry_deleted', []);
+    for var Table in ['receipt', 'reading_cost', 'recurring_done', 'recurring', 'attachment', 'received_entry', 'received', 'rule', 'source', 'layout', 'tax_plan', 'tax_day', 'holiday', 'shop_week', 'shop_days', 'sub_account'] do
       Store.Exec('DROP TABLE ' + Table, []);
     Store.Exec('DROP TRIGGER settled_entry_deleted', []);
     Store.Exec('PRAGMA user_version = 1', []);
@@ -711,7 +714,7 @@ begin
   Check((EntryCount() = 1) and (Length(Waiting(Store, LedgerId)) = 2), 'one entry of the two, and both are done');
   var Entry := Store.EntryOf(InboxItems(Store, LedgerId, isBooked, '', '')[0].EntryId);
   Check((Entry.Vat = 990) and (Entry.Amount = 10010), 'the tax is that of the list');
-  Check(Store.Partners[0].RegNo = '120-81-47521', 'and the partner gets its number: ' + Store.Partners[0].RegNo);
+  Check(Store.Partners[0].RegNo = '1208147521', 'and the partner gets its number: ' + Store.Partners[0].RegNo);
 
   { the message first, the list later }
   Items := Waiting(Store, LedgerId);

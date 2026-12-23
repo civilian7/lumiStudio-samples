@@ -31,6 +31,7 @@ uses
   Ledger.Statements,
   Ledger.Inbox,
   InboxTests,
+  ReceiptTests,
   CaseBooks;
 {$ENDREGION}
 
@@ -763,7 +764,8 @@ begin
   Store.Exec('ALTER TABLE entry DROP COLUMN sub_id', []);
   Store.Exec('ALTER TABLE rule DROP COLUMN sub_id', []);
   Store.Exec('ALTER TABLE account DROP COLUMN hidden', []);
-  for var Table in ['recurring_done', 'recurring', 'attachment', 'sub_account'] do
+  Store.Exec('DROP TRIGGER receipt_entry_deleted', []);
+  for var Table in ['receipt', 'reading_cost', 'recurring_done', 'recurring', 'attachment', 'sub_account'] do
     Store.Exec('DROP TABLE ' + Table, []);
   Store.Exec('DROP TABLE tax_plan', []);
   Store.Exec('DROP TABLE tax_day', []);
@@ -1404,6 +1406,7 @@ begin
     TestSubAccounts;
     TestImport;
     RunInboxTests(Folder, @Check, @Refused);
+    RunReceiptTests(Folder, @Check, @Refused);
   except
     on E: Exception do
       Check(False, 'stopped by ' + E.ClassName + ': ' + E.Message);

@@ -4,7 +4,7 @@
 
 - 기준 자료: 2026년 12월 22일에 받은 국세청 안내, 고시, 법령 서식 (15절)
 - 구현: Lumi(Object Pascal), 이 폴더의 `src/`
-- 판: 0.1.0, 스키마 9판
+- 판: 0.1.0, 스키마 10판
 
 ## 1. 범위
 
@@ -15,6 +15,7 @@
 - 반복 거래, 여러 거래 한꺼번에 고치기와 지우기, 증빙 파일 첨부
 - 거래처 관리, 엑셀 올리기와 내려받기
 - 카드 문자와 은행 거래내역을 받아 확인한 뒤 거래로 적기([import-design.md](import-design.md))
+- (설계만, 구현 전) 영수증 사진을 AI로 읽어 거래로 적기([receipt-design.md](receipt-design.md))
 - 현황과 집계: 거래유형별, 월·분기·반기·연별, 부가가치세, 법정 증빙이 없는 거래, 월별 손익, 작년 대비, 계정별 원장과 거래처별 원장
 - 장부와 표를 묶어 인쇄하거나 PDF와 엑셀로 저장
 - 신고서식: 간편장부소득금액계산서(별지 제74호서식), 총수입금액 및 필요경비명세서(부표), 감가상각비 조정명세서(정률법, 정액법)와 합계표
@@ -90,10 +91,16 @@ src/
   AccountsForm AccountForm                 계정과목
   IndustryForm                             업종코드 찾기
   Ledger.Dialogs           대화상자 공통, 표를 그리드에 보이기
+  PhoneForm                휴대폰에서 받기(QR 코드)
+  Ledger.Pasting           클립보드의 사진
   Ledger.Charts            현황판의 차트와 색
   Ledger.Printing          표를 종이에 나누어 그리기
   engine/                  화면을 모르는 층
     Ledger.Types           계정, 레코드, 금액·날짜·사업자번호, TSheet
+    Ledger.Readings        영수증에서 읽은 값
+    Ledger.Receipts        기다리는 영수증, 거래 초안과 짝, 확정과 되돌리기
+    Ledger.PhoneLink       휴대폰 브라우저에서 사진 받기
+    phone.html             휴대폰에 보이는 화면(앱의 자원으로 들어감)
     Ledger.Schema          SQLite 스키마(판별 문장 목록)
     Ledger.Store           파일 열기, 규칙을 지키는 읽기와 쓰기
     Ledger.Accounts        사용자가 더한 세부 계정, 고를 계정의 목록
@@ -113,6 +120,7 @@ src/
     Ledger.Matching        받은 내역의 짝 찾기와 제안
 tests/EngineTest.fpr       engine 시험(콘솔)
 tests/InboxTests.pas       문자, 은행 파일, 받은 내역의 시험
+tests/ReceiptTests.pas     영수증에서 거래까지의 시험
 tests/CaseBooks.pas        국세청 작성사례 13개 업종의 거래와 신고서식 금액
 tools/gen_industries.py    국세청 파일로 industries.txt 만들기
 practice/PracticeBooks.fpr 작성사례를 연습용 장부로 만드는 도구(콘솔)

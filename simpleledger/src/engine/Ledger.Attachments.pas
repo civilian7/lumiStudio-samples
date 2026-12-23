@@ -39,6 +39,7 @@ const
 
 function AttachmentsOf(AStore: TLedgerStore; AEntryId: Int64): TArray<TAttachment>;
 procedure AttachFile(AStore: TLedgerStore; AEntryId: Int64; const AFileName: string);
+function IsPictureName(const AFileName: string): Boolean;
 { what AttachFile would refuse }
 procedure CheckFile(const AFileName: string);
 procedure SaveFiles(AStore: TLedgerStore; AEntryId: Int64; const AChanges: TFileChanges);
@@ -61,9 +62,14 @@ begin
   Result := (Extension <> '') and (Pos('|' + Extension + '|', '|' + ATypes + '|') > 0);
 end;
 
+function IsPictureName(const AFileName: string): Boolean;
+begin
+  Result := IsOneOf(AFileName, PictureTypes);
+end;
+
 function TAttachment.IsPicture: Boolean;
 begin
-  Result := IsOneOf(FileName, PictureTypes);
+  Result := IsPictureName(FileName);
 end;
 
 function AttachmentsOf(AStore: TLedgerStore; AEntryId: Int64): TArray<TAttachment>;

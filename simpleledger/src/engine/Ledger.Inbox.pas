@@ -149,6 +149,9 @@ function PreviewMessages(AStore: TLedgerStore; ALedgerId: Int64; const AText, AR
 { a card that was not known is added to the sources. Added, Skipped: already received, Failed: not readable }
 function AddMessages(AStore: TLedgerStore; ALedgerId: Int64; const AText, AReceivedOn: string): TImportResult;
 
+{ the number of a shop, for its partner when that has none and no other has it }
+procedure FillRegNo(AStore: TLedgerStore; const APartnerName, ARegNo: string);
+
 { '1234' and '1*3*' }
 function TailsAgree(const ATail, AOther: string): Boolean;
 { how the user placed the columns of a table with these headings before; otherwise what the headings tell }
@@ -187,6 +190,8 @@ procedure TakeBack(AStore: TLedgerStore; const AItem: TInboxItem);
 
 function RulesOf(AStore: TLedgerStore; ALedgerId: Int64): TArray<TRule>;
 procedure SaveRule(AStore: TLedgerStore; var ARule: TRule);
+{ as it is; one for the same name goes }
+procedure WriteRule(AStore: TLedgerStore; const ARule: TRule);
 procedure DeleteRule(AStore: TLedgerStore; AId: Int64);
 { what was decided for the name before, or a rule for a part of it }
 function FindRule(const ARules: TArray<TRule>; const AItem: TInboxItem; out ADecision: TDecision): Boolean;
@@ -878,13 +883,12 @@ begin
   AStore.Exec('UPDATE received SET same_as = :same WHERE id = :id', ['same', ASameAsId, 'id', AItemId]);
 end;
 
-{ the number of the shop, for its partner when that has none and no other has it }
-procedure FillRegNo(AStore: TLedgerStore; const AItem: TInboxItem; const APartnerName: string);
+procedure FillRegNo(AStore: TLedgerStore; const APartnerName, ARegNo: string);
 begin
-  if (APartnerName <> '') and IsRegNo(AItem.Facts.RegNo) then
+  if (APartnerName <> '') and IsRegNo(ARegNo) then
     AStore.Exec('UPDATE partner SET reg_no = :reg_no WHERE name = :name AND reg_no = '''' ' +
-      'AND NOT EXISTS (SELECT 1 FROM partner p WHERE p.reg_no = :same)', ['reg_no', RegNoText(AItem.Facts.RegNo),
-      'name', APartnerName, 'same', RegNoText(AItem.Facts.RegNo)]);
+      'AND NOT EXISTS (SELECT 1 FROM partner p WHERE p.reg_no = :same)', ['reg_no', DigitsOf(ARegNo),
+      'name', APartnerName, 'same', DigitsOf(ARegNo)]);
 end;
 
 { an entry made of a message has a tax that was reckoned; the list of the company has the tax itself }
@@ -945,7 +949,7 @@ begin
       begin
         Link(AStore, Item.Id, Decision.EntryId, False);
         CorrectVat(AStore, Item, Decision.EntryId);
-        FillRegNo(AStore, Item, AStore.EntryOf(Decision.EntryId).PartnerName);
+        FillRegNo(AStore, AStore.EntryOf(Decision.EntryId).PartnerName, Item.Facts.RegNo);
         if Item.TwinId <> 0 then
           Link(AStore, Item.TwinId, Decision.EntryId, False);
         Exit;
@@ -959,7 +963,7 @@ begin
         Link(AStore, Item.Id, Entry.Id, True);
         if Item.TwinId <> 0 then
           Link(AStore, Item.TwinId, Entry.Id, False);
-        FillRegNo(AStore, Item, Entry.PartnerName);
+        FillRegNo(AStore, Entry.PartnerName, Item.Facts.RegNo);
       end;
       Remember(AStore, Item, Decision);
     end);
@@ -976,7 +980,7 @@ begin
         Link(AStore, Item.TwinId, AEntryId, False);
 
       var Entry := AStore.EntryOf(AEntryId);
-      FillRegNo(AStore, Item, Entry.PartnerName);
+      FillRegNo(AStore, Entry.PartnerName, Item.Facts.RegNo);
       var Decision := BookAs(Item, Entry.AccountCode);
       Decision.SubId := Entry.SubId;
       Decision.SubName := Entry.SubName;

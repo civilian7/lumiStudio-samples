@@ -501,6 +501,21 @@ form MainWindow: TMainWindow {
           Right = 16
           Bottom = 16
         }
+        KindBar: TPanel {
+          Height = 40
+          Align = alTop
+          KindSwitch: TSegmentedButton {
+            Items = [
+              {
+                Caption = "내역"
+              }
+              {
+                Caption = "영수증"
+              }
+            ]
+            OnChange = KindChange
+          }
+        }
         InboxBar: TPanel {
           Height = 40
           Align = alTop
@@ -598,6 +613,165 @@ form MainWindow: TMainWindow {
           SelectionMode = smRow
           OnDblClick = OpenItemClick
           OnSelectionChanged = SelectionChanged
+        }
+        ReceiptPanel: TPanel {
+          Visible = false
+          Align = alClient
+          ReceiptBar: TPanel {
+            Height = 40
+            Align = alTop
+            AddReceiptButton: TButton {
+              Bounds = (0, 0, 132, 28)
+              Caption = "영수증 넣기(&V)..."
+              OnClick = AddReceiptClick
+            }
+            PhoneButton: TButton {
+              Bounds = (140, 0, 152, 28)
+              Caption = "휴대폰에서 받기(&P)..."
+              OnClick = PhoneClick
+            }
+            PastePictureButton: TButton {
+              Bounds = (300, 0, 100, 28)
+              Caption = "붙여넣기(&C)"
+              OnClick = PastePictureClick
+            }
+            TakeReceiptBackButton: TButton {
+              Bounds = (416, 0, 100, 28)
+              Caption = "되돌리기(&U)"
+              OnClick = TakeReceiptBackClick
+            }
+            DiscardButton: TButton {
+              Bounds = (524, 0, 88, 28)
+              Caption = "버리기(&D)"
+              OnClick = DiscardClick
+            }
+            ReceiptStateCombo: TComboBox {
+              Bounds = (628, 2, 88, 24)
+              OnChange = FilterChange
+            }
+          }
+          ReceiptSide: TPanel {
+            Width = 384
+            Align = alRight
+            Padding = {
+              Left = 16
+            }
+            ReceiptFields: TPanel {
+              Height = 292
+              Align = alBottom
+              ReceiptDayLabel: TLabel {
+                Bounds = (0, 17, 34, 15)
+                AutoSize = false
+                Caption = "일자"
+              }
+              ReceiptDayPicker: TDateTimePicker {
+                Bounds = (56, 12, 124, 24)
+                WeekOptions = {
+                  SundayColor = 255
+                  UseKoreanHolidays = true
+                }
+                ShowSpinButtons = false
+                OnExit = ReceiptEdited
+              }
+              ReceiptShopLabel: TLabel {
+                Bounds = (0, 49, 34, 15)
+                AutoSize = false
+                Caption = "상호"
+              }
+              ReceiptShopEdit: TEdit {
+                Bounds = (56, 44, 312, 24)
+                TabOrder = 1
+                OnKeyDown = ReceiptKeyDown
+                OnExit = ReceiptEdited
+              }
+              ReceiptTotalLabel: TLabel {
+                Bounds = (0, 81, 34, 15)
+                AutoSize = false
+                Caption = "합계"
+              }
+              ReceiptTotalEdit: TEdit {
+                Bounds = (56, 76, 124, 24)
+                TabOrder = 2
+                Alignment = taRightJustify
+                OnKeyDown = ReceiptKeyDown
+                OnExit = ReceiptEdited
+              }
+              ReceiptVatLabel: TLabel {
+                Bounds = (196, 81, 46, 15)
+                AutoSize = false
+                Caption = "부가세"
+              }
+              ReceiptVatEdit: TEdit {
+                Bounds = (252, 76, 116, 24)
+                TabOrder = 3
+                Alignment = taRightJustify
+                OnKeyDown = ReceiptKeyDown
+                OnExit = ReceiptEdited
+              }
+              ReceiptEvidenceLabel: TLabel {
+                Bounds = (0, 113, 34, 15)
+                AutoSize = false
+                Caption = "증빙"
+              }
+              ReceiptEvidenceCombo: TComboBox {
+                Bounds = (56, 108, 124, 24)
+                TabOrder = 4
+                OnChange = ReceiptEdited
+              }
+              ReceiptAccountLabel: TLabel {
+                Bounds = (0, 145, 58, 15)
+                AutoSize = false
+                Caption = "계정과목"
+              }
+              ReceiptAccountCombo: TComboBox {
+                Bounds = (56, 140, 180, 24)
+                TabOrder = 5
+                OnChange = ReceiptEdited
+              }
+              AccountOriginLabel: TLabel {
+                Bounds = (244, 145, 124, 15)
+                AutoSize = false
+              }
+              SamePaymentCheck: TCheckBox {
+                Bounds = (0, 174, 368, 20)
+                TabOrder = 6
+                OnClick = SamePaymentClick
+              }
+              ReceiptNoticeLabel: TLabel {
+                Bounds = (0, 202, 368, 48)
+                AutoSize = false
+                WordWrap = true
+              }
+              OpenReceiptButton: TButton {
+                Bounds = (136, 260, 128, 28)
+                TabOrder = 7
+                Caption = "거래로 열기(&E)..."
+                OnClick = OpenReceiptClick
+              }
+              ConfirmReceiptButton: TButton {
+                Bounds = (272, 260, 96, 28)
+                TabOrder = 8
+                Caption = "확정(&B)"
+                Variant = bvPrimary
+                OnClick = ConfirmReceiptClick
+              }
+            }
+            ReceiptPicture: TImageBox {
+              Align = alClient
+              ShowInfo = false
+              ReadOnly = true
+              OnDblClick = PictureDblClick
+            }
+          }
+          ReceiptGrid: TGrid {
+            Align = alClient
+            BorderEdges = [beTop, beBottom, beLeft, beRight]
+            Options = [goReadOnly, goColResize, goMultiSelect, goGridLines]
+            SelectionMode = smRow
+            OnDblClick = OpenReceiptClick
+            OnKeyDown = ReceiptKeyDown
+            OnSelectionChanged = SelectionChanged
+          }
         }
       }
       AssetPage: TPageTabSheet {

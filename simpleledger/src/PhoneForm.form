@@ -1,0 +1,52 @@
+format 1
+
+form PhoneWindow: TPhoneWindow {
+  Width = 420
+  Height = 486
+  Caption = "휴대폰에서 받기"
+  BorderStyle = bsDialog
+  StartPosition = spScreenCenter
+  PageCode: TBarcode {
+    Bounds = (80, 16, 260, 260)
+    ShowText = false
+    Symbology = bcsQrcode
+    Color = 16777215
+  }
+  GuideLabel: TLabel {
+    Bounds = (24, 288, 372, 36)
+    Alignment = taCenter
+    AutoSize = false
+    Caption = "이 PC와 같은 와이파이에 연결한 휴대폰의 카메라로 비추십시오."
+    WordWrap = true
+  }
+  CountLabel: TLabel {
+    Bounds = (24, 332, 372, 24)
+    Alignment = taCenter
+    AutoSize = false
+    Caption = "받은 사진 0장"
+  }
+  AddressLabel: TLabel {
+    Bounds = (24, 415, 56, 15)
+    AutoSize = false
+    Caption = "PC 주소"
+  }
+  AddressCombo: TComboBox {
+    Bounds = (84, 410, 148, 24)
+    TabOrder = 1
+    OnChange = AddressChange
+  }
+  FirewallLabel: TLabel {
+    Bounds = (24, 364, 372, 40)
+    Alignment = taCenter
+    AutoSize = false
+    Caption = "휴대폰에서 열리지 않으면 Windows 방화벽에서 간편장부를 허용했는지 확인하십시오."
+    WordWrap = true
+  }
+  CloseButton: TButton {
+    Bounds = (308, 408, 88, 28)
+    TabOrder = 1
+    Cancel = true
+    Caption = "닫기"
+    ModalResult = 2
+  }
+}

@@ -34,6 +34,11 @@
 			"file": "src/engine/industries.txt",
 			"name": "INDUSTRIES",
 			"type": "RCDATA"
+		},
+		{
+			"file": "src/engine/phone.html",
+			"name": "PHONEPAGE",
+			"type": "RCDATA"
 		}
 	],
 	"outputDir": "bin"
