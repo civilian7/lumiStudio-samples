@@ -1,6 +1,7 @@
 {
 	"main": "src/ChartExplorer.fpr",
 	"title": "Chart Explorer",
+	"icon": "src/ChartExplorer.ico",
 	"versionInfo": { "version": "0.1.0" },
 	"configurations": {
 		"Debug": { "defines": ["DEBUG"], "optimization": 0, "optimize": false, "debugInfo": true, "assertions": true, "runtimePackages": false },
@@ -23,7 +24,6 @@
 		{ "file": "src/Charts.Gauges.pas", "name": "SOURCE_GAUGES" },
 		{ "file": "src/Charts.Space.pas", "name": "SOURCE_SPACE" },
 		{ "file": "src/Charts.Options.pas", "name": "SOURCE_OPTIONS" },
-		{ "file": "../../lumi/source/vcl/TextEditor/Highlighters/Object Pascal.json", "name": "SYNTAX_PASCAL" },
-		{ "file": "../../lumi/source/vcl/TextEditor/Highlighters/JSON.json", "name": "SYNTAX_JSON" }
+		{ "file": "src/Descriptions.md", "name": "DESCRIPTIONS" }
 	]
 }

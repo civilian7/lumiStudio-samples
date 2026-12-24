@@ -1,7 +1,7 @@
 program ChartExplorer;
 
-{ Every kind of chart the platform's chart library draws, in a tree: the chart on one tab, the code and the JSON
-  data that draw it on the other. }
+{ Every kind of chart the platform's chart library draws, in a tree: the chart on one tab; on the other what it is, how its
+  data reaches it and the code that draws it. }
 
 {$APPTYPE GUI}
 

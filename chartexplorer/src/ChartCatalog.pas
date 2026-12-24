@@ -37,6 +37,10 @@ type
 
     /// <summary>The procedure's own lines, cut out of its unit.</summary>
     function SourceText: string;
+    /// <summary>What the chart is and when to use it, from src\Descriptions.md: label and words, in turn.</summary>
+    function About: TArray<string>;
+    /// <summary>The unit that holds the procedure, without ".pas".</summary>
+    function UnitName: string;
   end;
 
   TCategory = record
@@ -151,6 +155,44 @@ begin
   end;
 
   Result := Picked.Text;
+end;
+
+{ the part of Descriptions.md under "## <procedure>", up to the next heading: label and words, in turn.
+  A line of it reads "- **label**: words". }
+function TChartEntry.About: TArray<string>;
+begin
+  var Lines := autofree TStringList.Create;
+  Lines.Text := ResourceText('DESCRIPTIONS');
+
+  var Taking := False;
+  var Picked := autofree TStringList.Create;
+  for var I := 0 to Lines.Count - 1 do
+  begin
+    if Lines[I].StartsWith('## ') then
+    begin
+      if Taking then
+        Break;
+      Taking := Lines[I] = '## ' + Routine;
+      Continue;
+    end;
+
+    if Taking and Lines[I].StartsWith('- **') then
+    begin
+      var Rest := Lines[I].Substring(4);
+      var Stop := Rest.IndexOf('**: ');
+      Picked.Add(Rest.Substring(0, Stop));
+      Picked.Add(Rest.Substring(Stop + 4));
+    end;
+  end;
+
+  Result := Picked.ToStringArray;
+end;
+
+{ SOURCE_LINES is the resource of Charts.Lines.pas }
+function TChartEntry.UnitName: string;
+begin
+  var Name := SourceName.Substring(SourceName.IndexOf('_') + 1).ToLower;
+  Result := 'Charts.' + Name.Substring(0, 1).ToUpper + Name.Substring(1);
 end;
 
 initialization

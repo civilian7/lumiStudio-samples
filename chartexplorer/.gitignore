@@ -1,4 +1,5 @@
-# the build goes to bin, but the data the charts read lives there too
+# the build goes to bin, but the data the charts read and the pictures of the tree live there too
 !bin/
 bin/*
 !bin/data/
+!bin/icons/

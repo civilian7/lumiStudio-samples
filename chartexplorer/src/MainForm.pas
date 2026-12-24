@@ -10,15 +10,19 @@ uses
   Vcl.Controls,
   Vcl.Forms,
   Vcl.TreeView,
+  Vcl.Svg,
   Vcl.Splitter,
   Vcl.StatusBar,
   Vcl.PageControl,
-  Vcl.TextEditor.CodeEditor,
+  Vcl.Memo,
+  Vcl.Edge,
+  Vcl.MarkdownViewer,
   Vcl.Chart,
   Vcl.StockChart,
   Charting.Figure,
   ChartData,
   ChartCatalog,
+  ChartGuide,
   PanesView;
 {$ENDREGION}
 
@@ -31,15 +35,17 @@ type
     Pages: TPageControl;
     ChartPage: TPageTabSheet;
     Chart: TChart;
-    SourcePage: TPageTabSheet;
-    CodeEdit: TCodeEditor;
-    SourceSplitter: TSplitter;
-    DataEdit: TCodeEditor;
+    AboutPage: TPageTabSheet;
+    AboutView: TMarkdownViewer;
+    AboutText: TMemo;
     procedure FormCreate(Sender: TObject);
     procedure ChartTreeNodeSelected(ANode: TTreeNode);
+    procedure PagesTabChange(ASender: TObject; ATabIndex: Integer);
   private
     { data, beside the program: bin\data }
     FDataFolder: string;
+    { the page beside the chart is Markdown in a web view; without WebView2 or lumiwebview.dll it is shown as it is written }
+    FHasWeb: Boolean;
     { the two other controls an entry may draw on, beside Chart; made anew for each stock chart }
     FPanes: TPanesView;
     FStock: TStockChart;
@@ -55,12 +61,6 @@ var
 implementation
 
 {$R *.form}
-
-procedure SetSyntax(AEditor: TCodeEditor; const AResource: string);
-begin
-  AEditor.Highlighter.JSON.Text := ResourceText(AResource);
-  AEditor.Highlighter.LoadFromJSON;
-end;
 
 procedure TExplorerForm.FormCreate(Sender: TObject);
 const
@@ -81,8 +81,6 @@ begin
     Halt(0);
   end;
 
-  SetSyntax(CodeEdit, 'SYNTAX_PASCAL');
-  SetSyntax(DataEdit, 'SYNTAX_JSON');
   FillTree;
 
   { --show=<procedure>: open with that chart, as in --show=DrawStockCandles }
@@ -95,6 +93,10 @@ end;
 { a chart's node holds its number in the list; a category's holds -1 }
 procedure TExplorerForm.FillTree;
 begin
+  FHasWeb := TWebView.IsRuntimeInstalled;
+  AboutView.Visible := FHasWeb;
+  AboutText.Visible := not FHasWeb;
+  SvgIcons.RegisterFromFolder(TPath.Combine(TPath.GetDirectoryName(ParamStr(0)), 'icons'));
   var Parent: TTreeNode := nil;
   for var I := 0 to Entries.Count - 1 do
   begin
@@ -105,7 +107,10 @@ begin
       Parent.Expanded := I = 0;
     end;
 
-    Parent.AddChild(Entries[I].Title).Tag := I;
+    var Node := Parent.AddChild(Entries[I].Title);
+    Node.Tag := I;
+    { the picture of the chart's shape: bin\icons\<procedure>.svg (tools\build_icons.py draws them) }
+    Node.IconName := Entries[I].Routine;
     Parent.Badge := IntToStr(Parent.Children.Count);
   end;
 
@@ -117,6 +122,23 @@ procedure TExplorerForm.ChartTreeNodeSelected(ANode: TTreeNode);
 begin
   if (ANode <> nil) and (ANode.Tag >= 0) then
     ShowEntry(Entries[ANode.Tag]);
+end;
+
+{ The page's web view is a window of its own, laid over the form. It follows its control only when the control is
+  drawn or resized, so on a tab that is no longer open it would stay where it was, over the other tab (reported to
+  the library). Resizing it as its tab closes makes it look, and hide. }
+procedure TExplorerForm.PagesTabChange(ASender: TObject; ATabIndex: Integer);
+begin
+  if not FHasWeb then
+    Exit;
+
+  if Pages.ActivePage = AboutPage then
+    AboutView.Align := alClient
+  else
+  begin
+    AboutView.Align := alNone;
+    AboutView.SetBounds(0, 0, 8, 8);
+  end;
 end;
 
 { the control the entry draws on is shown, the others hidden }
@@ -168,9 +190,11 @@ begin
   var FileName := AEntry.DataFile + '.json';
   var Data := autofree TChartData.Create(TPath.Combine(FDataFolder, FileName));
   DrawEntry(AEntry, Data);
-
-  CodeEdit.Lines.Text := AEntry.SourceText;
-  DataEdit.Lines.Text := Data.Text;
+  var Guide := GuideMarkdown(AEntry, Data, FileName);
+  if FHasWeb then
+    AboutView.Markdown := Guide
+  else
+    AboutText.Text := Guide;
 
   Status.Panels.Find('origin').Text := '자료: ' + Data.Source;
   Status.Panels.Find('file').Text := 'data\' + FileName;

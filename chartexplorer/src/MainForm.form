@@ -35,6 +35,7 @@ form ExplorerForm: TExplorerForm {
     Align = alClient
     ActivePage = ChartPage
     ActiveTabIndex = 0
+    OnTabChange = PagesTabChange
     TabOptions = {
       Position = tpBottom
       ShowContextMenu = false
@@ -46,20 +47,17 @@ form ExplorerForm: TExplorerForm {
         Align = alClient
       }
     }
-    SourcePage: TPageTabSheet {
+    AboutPage: TPageTabSheet {
       Align = alClient
-      Caption = "소스"
-      DataEdit: TCodeEditor {
-        Height = 260
-        Align = alBottom
-        ReadOnly = true
+      Caption = "설명"
+      AboutView: TMarkdownViewer {
+        Align = alClient
       }
-      SourceSplitter: TSplitter {
-        Align = alBottom
-      }
-      CodeEdit: TCodeEditor {
+      AboutText: TMemo {
         Align = alClient
         ReadOnly = true
+        ScrollBars = ssVertical
+        Font.Size = 11
       }
     }
   }
