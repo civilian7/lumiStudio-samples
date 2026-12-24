@@ -10,12 +10,17 @@ interface
 uses
   System.Generics.Collections,
   Vcl.Chart,
+  Vcl.StockChart,
   Charting.Trace,
-  ChartData;
+  ChartData,
+  PanesView;
 {$ENDREGION}
 
 type
+  { a chart is drawn on one of three controls: the chart, the plots under one another, the stock chart }
   TDrawChart = procedure(Chart: TChart; Data: TChartData);
+  TDrawPanes = procedure(View: TPanesView; Data: TChartData);
+  TDrawStock = procedure(Chart: TStockChart; Data: TChartData);
 
   TChartEntry = class
   public
@@ -23,6 +28,8 @@ type
     Title: string;
     { the procedure, and its name in the source }
     Draw: TDrawChart;
+    DrawPanes: TDrawPanes;
+    DrawStock: TDrawStock;
     Routine: string;
     { the resource that holds the unit's text }
     SourceName: string;
@@ -36,7 +43,11 @@ type
     Caption: string;
     SourceName: string;
     /// <summary>One chart of the category. Its data is bin\data\ADataFile.json.</summary>
-    procedure Add(const ATitle, ARoutine, ADataFile: string; ADraw: TDrawChart);
+    procedure Add(const ATitle, ARoutine, ADataFile: string; ADraw: TDrawChart); overload;
+    procedure Add(const ATitle, ARoutine, ADataFile: string; ADraw: TDrawPanes); overload;
+    procedure Add(const ATitle, ARoutine, ADataFile: string; ADraw: TDrawStock); overload;
+  private
+    function NewEntry(const ATitle, ARoutine, ADataFile: string): TChartEntry;
   end;
 
 /// <summary>A category of the tree, whose charts are drawn by the unit in the resource ASourceName.</summary>
@@ -77,16 +88,30 @@ begin
   Result.SourceName := ASourceName;
 end;
 
+function TCategory.NewEntry(const ATitle, ARoutine, ADataFile: string): TChartEntry;
+begin
+  Result := TChartEntry.Create;
+  Result.Category := Caption;
+  Result.Title := ATitle;
+  Result.Routine := ARoutine;
+  Result.DataFile := ADataFile;
+  Result.SourceName := SourceName;
+  Entries.Add(Result);
+end;
+
 procedure TCategory.Add(const ATitle, ARoutine, ADataFile: string; ADraw: TDrawChart);
 begin
-  var Entry := TChartEntry.Create;
-  Entry.Category := Caption;
-  Entry.Title := ATitle;
-  Entry.Routine := ARoutine;
-  Entry.DataFile := ADataFile;
-  Entry.Draw := ADraw;
-  Entry.SourceName := SourceName;
-  Entries.Add(Entry);
+  NewEntry(ATitle, ARoutine, ADataFile).Draw := ADraw;
+end;
+
+procedure TCategory.Add(const ATitle, ARoutine, ADataFile: string; ADraw: TDrawPanes);
+begin
+  NewEntry(ATitle, ARoutine, ADataFile).DrawPanes := ADraw;
+end;
+
+procedure TCategory.Add(const ATitle, ARoutine, ADataFile: string; ADraw: TDrawStock);
+begin
+  NewEntry(ATitle, ARoutine, ADataFile).DrawStock := ADraw;
 end;
 
 procedure Paint(ATrace: TChartTrace; ATurn: Integer);

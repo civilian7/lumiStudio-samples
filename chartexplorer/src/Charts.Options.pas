@@ -63,6 +63,34 @@ begin
   Chart.Figure.Layout.YAxis.Title := '관측 순서';
 end;
 
+procedure DrawAxisSides(Chart: TChart; Data: TChartData);
+begin
+  { the axis across at the top, the upright one at the right }
+  Paint(Chart.Figure.AddScatter(Data.Numbers('years'), Data.Numbers('population'), '인구'), 2);
+
+  Chart.Figure.Layout.XAxis.Position := cpapTop;
+  Chart.Figure.Layout.XAxis.SetRange(1960, 2024);
+  Chart.Figure.Layout.XAxis.TickFormat := '0';
+  Chart.Figure.Layout.YAxis.Position := cpapRight;
+  Chart.Figure.Layout.YAxis.TickFormat := '#,##0';
+end;
+
+procedure DrawSecondAxisBelow(Chart: TChart; Data: TChartData);
+begin
+  { the first axis across is put at the top, so the second, which the other series reads, goes below }
+  var Count := Positions(60);
+  Paint(Chart.Figure.AddScatter(Copy(Data.Numbers('duration'), 0, 60), Count, '분출 시간'), 0);
+  Paint(Chart.Figure.AddScatter(Copy(Data.Numbers('waiting'), 0, 60), Count, '다음 분출까지'), 1);
+  Chart.Figure.Data[0].Mode := cptmMarkers;
+  Chart.Figure.Data[1].Mode := cptmMarkers;
+  Chart.Figure.Data[1].HAxis := chaTop;
+
+  Chart.Figure.Layout.XAxis.Position := cpapTop;
+  Chart.Figure.Layout.XAxis.Title := '분출 시간(분)';
+  Chart.Figure.Layout.XAxisTop.Title := '다음 분출까지(분)';
+  Chart.Figure.Layout.YAxis.Title := '관측 순서';
+end;
+
 procedure DrawAxisStyle(Chart: TChart; Data: TChartData);
 begin
   Paint(Chart.Figure.AddScatter(Data.Numbers('years'), Data.Numbers('fertility'), '합계출산율'), 4);
@@ -117,6 +145,64 @@ begin
   Layout.XAxis.SetRange(1960, 2024);
   Layout.XAxis.TickFormat := '0';
   Layout.YAxis.LabelFormat := '{value}%';
+end;
+
+procedure DrawBarLabels(Chart: TChart; Data: TChartData);
+begin
+  { each bar's value above it, in a font of its own; the bars take half of their band }
+  var Countries := Data.Texts('countries');
+  var Trace := Chart.Figure.AddBar(Positions(Length(Countries)), Data.Numbers('perCapita'), '1인당 CO₂ 배출량');
+  Trace.Bar.ShowLabels := True;
+  Trace.Bar.LabelPosition := blpTop;
+  Trace.Bar.LabelFormat := '{c}톤';
+  Trace.Bar.WidthRatio := 0.5;
+
+  Chart.Figure.Layout.LabelFontName := 'Consolas';
+  Chart.Figure.Layout.XAxis.AxisType := cpatCategory;
+  Chart.Figure.Layout.XAxis.Categories := Countries;
+end;
+
+procedure DrawStackGroups(Chart: TChart; Data: TChartData);
+begin
+  { two stacks beside each other in every band: what burns (the first three kinds) and what does not }
+  var Countries := Data.Texts('countries');
+  var Amounts := Data.Grid('amounts');
+  var Kinds := Data.Texts('kinds');
+  var Burning := Chart.Figure.AddBarStacked(Positions(Length(Countries)), Copy(Amounts, 0, 3), Copy(Kinds, 0, 3));
+  var Clean := Chart.Figure.AddBarStacked(Positions(Length(Countries)), Copy(Amounts, 3), Copy(Kinds, 3));
+  for var Trace in Burning do
+    Trace.Bar.StackGroup := 'burning';
+  for var I := 0 to High(Clean) do
+  begin
+    Clean[I].Bar.StackGroup := 'clean';
+    Paint(Clean[I], 3 + I);
+  end;
+
+  Chart.Figure.Layout.XAxis.AxisType := cpatCategory;
+  Chart.Figure.Layout.XAxis.Categories := Countries;
+  Chart.Figure.Layout.YAxis.Title := 'TWh';
+end;
+
+procedure DrawMillionPoints(Chart: TChart; Data: TChartData);
+const
+  COUNT = 1000000;
+begin
+  { a line with more points than the plot has pixels is drawn by the pixel: the first, lowest, highest and last
+    point of each column. The picture is the same and takes a hundredth of the time. }
+  var Steps: TNumbers;
+  SetLength(Steps, COUNT);
+  var Seed: Cardinal := 20251225;
+  var Height: Double := 0;
+  for var I := 0 to COUNT - 1 do
+  begin
+    Seed := Seed * 1664525 + 1013904223;
+    Height := Height + (Seed shr 8) / (1 shl 24) - 0.5;
+    Steps[I] := Height;
+  end;
+
+  Chart.Figure.AddScatter(Positions(COUNT), Steps, '걸음 100만 번');
+  Chart.Figure.Layout.XAxis.SetRange(0, COUNT);
+  Chart.Figure.Layout.XAxis.TickFormat := '#,##0';
 end;
 
 procedure DrawDataZoom(Chart: TChart; Data: TChartData);
@@ -328,9 +414,14 @@ begin
   List.Add('로그 축: 한국의 1인당 GDP', 'DrawLogAxis', 'korea-history', DrawLogAxis);
   List.Add('양쪽 세로축: 강수량과 기온', 'DrawTwoAxes', 'seoul-climate', DrawTwoAxes);
   List.Add('위쪽 가로축: 간헐천 관측', 'DrawTopAxis', 'old-faithful', DrawTopAxis);
+  List.Add('축의 자리 바꾸기: 한국의 인구', 'DrawAxisSides', 'korea-history', DrawAxisSides);
+  List.Add('아래쪽 둘째 가로축: 간헐천 관측', 'DrawSecondAxisBelow', 'old-faithful', DrawSecondAxisBelow);
   List.Add('축과 눈금 꾸미기: 합계출산율', 'DrawAxisStyle', 'korea-history', DrawAxisStyle);
   List.Add('눈금 단위 줄이기: 비트코인 거래량', 'DrawTickUnits', 'bitcoin', DrawTickUnits);
   List.Add('기준선·표시점·표시 영역: 소득 증가율', 'DrawMarks', 'korea-history', DrawMarks);
+  List.Add('막대에 값 적기: CO₂ 배출량', 'DrawBarLabels', 'co2', DrawBarLabels);
+  List.Add('나란히 선 누적 막대: 나라별 발전량', 'DrawStackGroups', 'electricity-nations', DrawStackGroups);
+  List.Add('점 100만 개(내부 생성 자료)', 'DrawMillionPoints', 'million-points', DrawMillionPoints);
   List.Add('범위 막대로 확대: 원/달러 환율', 'DrawDataZoom', 'usd-krw', DrawDataZoom);
   List.Add('값 구간 범례: 서울의 일평균 기온', 'DrawVisualMap', 'seoul-daily', DrawVisualMap);
   List.Add('축 포인터와 도구 상자: CO₂ 배출량', 'DrawPointerAndTools', 'co2', DrawPointerAndTools);

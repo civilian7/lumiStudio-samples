@@ -12,6 +12,8 @@ uses
   Charts.Bars,
   Charts.Points,
   Charts.Finance,
+  Charts.Stock,
+  Charts.Panes,
   Charts.Parts,
   Charts.Fields,
   Charts.Gauges,

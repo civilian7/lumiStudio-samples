@@ -1,0 +1,181 @@
+unit Charts.Stock;
+
+{ The stock chart (TStockChart, package vclstock): bars of prices over their volume, indicators in plots of their own,
+  drawing tools. The wheel widens and narrows it, dragging moves it, and the borders between its plots are dragged. }
+
+interface
+
+implementation
+
+{$REGION 'uses'}
+uses
+  Vcl.StockChart,
+  Stock.Types,
+  Stock.Map,
+  Stock.Scene,
+  Stock.Drawings,
+  ChartData,
+  ChartCatalog;
+{$ENDREGION}
+
+{ the chart takes its bars as records: a time (yyyymmddhhnnss), four prices and a volume }
+function BarsOf(Data: TChartData): TStockBarArray;
+begin
+  var Dates := Data.Dates('dates');
+  var Opens := Data.Numbers('open');
+  var Highs := Data.Numbers('high');
+  var Lows := Data.Numbers('low');
+  var Closes := Data.Numbers('close');
+  var Volumes := Data.Numbers('volume');
+  SetLength(Result, Length(Dates));
+  for var I := 0 to High(Dates) do
+    Result[I] := TStockBar.Make(StockTime(Dates[I]), Opens[I], Highs[I], Lows[I], Closes[I], Volumes[I]);
+end;
+
+procedure DrawStockCandles(Chart: TStockChart; Data: TChartData);
+begin
+  { the moving averages lie on the prices; the volume has a plot of its own }
+  Chart.Bars.SetData(BarsOf(Data));
+  Chart.IndicatorList.Text := 'PriceMA';
+  Chart.ShowLast(120);
+end;
+
+procedure DrawStockIndicators(Chart: TStockChart; Data: TChartData);
+begin
+  { an indicator to a line, with its numbers; those that are not prices get plots below }
+  Chart.Bars.SetData(BarsOf(Data));
+  Chart.IndicatorList.Add('BollingerBands period=20');
+  Chart.IndicatorList.Add('RSI period=14');
+  Chart.IndicatorList.Add('MACD');
+  Chart.ShowLast(150);
+end;
+
+procedure DrawStockIchimoku(Chart: TStockChart; Data: TChartData);
+begin
+  Chart.Bars.SetData(BarsOf(Data));
+  Chart.IndicatorList.Text := 'Ichimoku';
+  Chart.ShowVolume := False;
+  Chart.ShowLast(180);
+end;
+
+procedure DrawStockBars(Chart: TStockChart; Data: TChartData);
+begin
+  { a line from the high to the low, the open at its left, the close at its right }
+  Chart.Bars.SetData(BarsOf(Data));
+  Chart.Kind := sckBar;
+  Chart.ShowLast(90);
+end;
+
+procedure DrawStockHollow(Chart: TStockChart; Data: TChartData);
+begin
+  { rising candles left hollow, on colours of its own }
+  Chart.Bars.SetData(BarsOf(Data));
+  Chart.Colors := TStockColors.Bloomberg;
+  var Style := TStockBarStyle.Default;
+  Style.FillUpBody := False;
+  Chart.BarStyle := Style;
+  Chart.ShowLast(90);
+end;
+
+procedure DrawStockHeikinAshi(Chart: TStockChart; Data: TChartData);
+begin
+  { candles of averaged prices: a trend shows as a run of one colour }
+  Chart.Bars.SetData(BarsOf(Data));
+  Chart.Kind := sckHeikinAshi;
+  Chart.ShowLast(120);
+end;
+
+procedure DrawStockArea(Chart: TStockChart; Data: TChartData);
+begin
+  Chart.Bars.SetData(BarsOf(Data));
+  Chart.Kind := sckArea;
+end;
+
+procedure DrawStockRenko(Chart: TStockChart; Data: TChartData);
+begin
+  { a brick for every 2,000 dollars the close moved; time does not count }
+  Chart.Bars.SetData(BarsOf(Data));
+  Chart.Kind := sckRenko;
+  Chart.BoxSize := 2000;
+  Chart.ShowVolume := False;
+end;
+
+procedure DrawStockLineBreak(Chart: TStockChart; Data: TChartData);
+begin
+  { three line break: a new line only when the close passes the last three }
+  Chart.Bars.SetData(BarsOf(Data));
+  Chart.Kind := sckLineBreak;
+  Chart.ShowVolume := False;
+end;
+
+procedure DrawStockWeeks(Chart: TStockChart; Data: TChartData);
+begin
+  { the days gathered into weeks; the indicators are counted again from the weeks }
+  Chart.Bars.SetData(BarsOf(Data));
+  Chart.Frame := stfWeek;
+  Chart.IndicatorList.Text := 'PriceMA';
+end;
+
+procedure DrawStockLog(Chart: TStockChart; Data: TChartData);
+begin
+  { equal steps for equal rates of change }
+  Chart.Bars.SetData(BarsOf(Data));
+  Chart.LogScale := True;
+  Chart.Kind := sckLine;
+end;
+
+procedure DrawStockDrawings(Chart: TStockChart; Data: TChartData);
+
+  { a tool's point is a bar's time and a price, so it stays in place when bars are added or gathered }
+  function At(const ABar: TStockBar; APrice: Double): TStockPoint;
+  begin
+    Result := Default(TStockPoint);
+    Result.Time := ABar.Time;
+    Result.Price := APrice;
+  end;
+
+begin
+  var Bars := BarsOf(Data);
+  Chart.Bars.SetData(Bars);
+  Chart.ShowLast(200);
+
+  { the lowest and the highest close of the last two hundred days }
+  var First := High(Bars) - 199;
+  var Lowest := First;
+  var Highest := First;
+  for var I := First to High(Bars) do
+  begin
+    if Bars[I].Close < Bars[Lowest].Close then
+      Lowest := I;
+    if Bars[I].Close > Bars[Highest].Close then
+      Highest := I;
+  end;
+
+  Chart.Drawings.Add(dkFibRetracement, [At(Bars[Lowest], Bars[Lowest].Close), At(Bars[Highest], Bars[Highest].Close)]);
+  Chart.Drawings.Add(dkTrendLine, [At(Bars[Lowest], Bars[Lowest].Low), At(Bars[High(Bars)], Bars[High(Bars)].Low)]);
+  Chart.Drawings.Add(dkHorizontalLine, [At(Bars[High(Bars)], Bars[High(Bars)].Close)]);
+  Chart.Drawings.Add(dkPriceLabel, [At(Bars[Highest], Bars[Highest].High)]);
+  Chart.Changed;
+end;
+
+procedure RegisterCharts;
+begin
+  var List := Category('주식 차트', 'SOURCE_STOCK');
+  List.Add('캔들과 이동평균, 거래량', 'DrawStockCandles', 'bitcoin', DrawStockCandles);
+  List.Add('보조지표: 볼린저 밴드, RSI, MACD', 'DrawStockIndicators', 'bitcoin', DrawStockIndicators);
+  List.Add('일목균형표', 'DrawStockIchimoku', 'bitcoin', DrawStockIchimoku);
+  List.Add('시고저종 막대', 'DrawStockBars', 'bitcoin', DrawStockBars);
+  List.Add('속 빈 봉과 배색', 'DrawStockHollow', 'bitcoin', DrawStockHollow);
+  List.Add('하이킨 아시', 'DrawStockHeikinAshi', 'bitcoin', DrawStockHeikinAshi);
+  List.Add('영역', 'DrawStockArea', 'bitcoin', DrawStockArea);
+  List.Add('렌코', 'DrawStockRenko', 'bitcoin', DrawStockRenko);
+  List.Add('삼선전환도', 'DrawStockLineBreak', 'bitcoin', DrawStockLineBreak);
+  List.Add('주봉으로 묶기', 'DrawStockWeeks', 'bitcoin', DrawStockWeeks);
+  List.Add('로그 축', 'DrawStockLog', 'bitcoin', DrawStockLog);
+  List.Add('그리기 도구: 피보나치 되돌림, 추세선', 'DrawStockDrawings', 'bitcoin', DrawStockDrawings);
+end;
+
+initialization
+  RegisterCharts;
+
+end.

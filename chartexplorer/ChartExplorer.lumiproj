@@ -16,6 +16,8 @@
 		{ "file": "src/Charts.Bars.pas", "name": "SOURCE_BARS" },
 		{ "file": "src/Charts.Points.pas", "name": "SOURCE_POINTS" },
 		{ "file": "src/Charts.Finance.pas", "name": "SOURCE_FINANCE" },
+		{ "file": "src/Charts.Stock.pas", "name": "SOURCE_STOCK" },
+		{ "file": "src/Charts.Panes.pas", "name": "SOURCE_PANES" },
 		{ "file": "src/Charts.Parts.pas", "name": "SOURCE_PARTS" },
 		{ "file": "src/Charts.Fields.pas", "name": "SOURCE_FIELDS" },
 		{ "file": "src/Charts.Gauges.pas", "name": "SOURCE_GAUGES" },

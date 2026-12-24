@@ -20,6 +20,7 @@ import chart_checks
 
 DATA = pathlib.Path(__file__).resolve().parent.parent / 'bin' / 'data'
 TOLERANCE = 1.5            # 픽셀
+BASELINE = 1.09            # 글자의 윗변에서 밑줄까지, 글자 크기의 배수
 TOO_BIG = 12_000_000       # 이보다 큰 SVG(수십만 도형)는 읽지 않는다
 NUMBER = re.compile(r'[-+]?(?:\d[\d,]*\.?\d*|\.\d+)(?:[eE][-+]?\d+)?')
 TOKEN = re.compile(r'([MLCAZHVQ])|(-?\d+\.?\d*(?:[eE][-+]?\d+)?)', re.I)
@@ -98,8 +99,11 @@ class Drawing:
             return
         if tag == 'text':
             turn = re.search(r'rotate\((-?[\d.]+)', node.get('transform') or '')
-            self.texts.append(Text(''.join(node.itertext()), float(node.get('x')), float(node.get('y')), float(node.get('font-size')),
-                                   node.get('text-anchor') or 'start', float(turn.group(1)) if turn else 0))
+            angle = float(turn.group(1)) if turn else 0
+            # y 는 글자의 밑줄(베이스라인)이다. 아래의 검사는 글자의 윗변으로 센다 - 맑은 고딕은 크기의 1.09배 위다
+            size, a = float(node.get('font-size')), math.radians(angle)
+            self.texts.append(Text(''.join(node.itertext()), float(node.get('x')) + BASELINE * size * math.sin(a),
+                                   float(node.get('y')) - BASELINE * size * math.cos(a), size, node.get('text-anchor') or 'start', angle))
             return
         fill = node.get('fill')
         filled = fill not in (None, 'none')
@@ -282,6 +286,7 @@ POINTS = {
     'DrawBar': bars('perCapita', 'countries'),
     'DrawColoredBar': bars('perCapita', 'countries'),
     'DrawPointerAndTools': bars('perCapita', 'countries'),
+    'DrawBarLabels': bars('perCapita', 'countries'),
     'DrawBarBackground': lambda d: dict(x=d['axes'], series=[points(range(6), d['scores'][0], '한국', kinds=('rect',))]),
     'DrawLegendAndBorder': lambda d: dict(x=d['axes'], series=[points(range(6), s, n, 0.4, kinds=('rect',), count=6) for s, n in zip(d['scores'], d['countries'])]),
     'DrawGroupedBar': lambda d: dict(x=d['countries'], series=[points(range(10), d['before'], '1960년', 0.4, kinds=('rect',), count=10),
@@ -507,6 +512,8 @@ def verify(job):
         given = (data.get('figure') or data.get('option'))
         title = (given.get('layout') or given).get('title')
         title = title['text'] if isinstance(title, dict) else title
+    if routine.startswith('DrawStock'):
+        title = None            # 주식 차트에는 제목이 없다
     problems, notes = check_look(drawing, title)
     level, count, error, caught = 'look', 0, 0, None
     try:
