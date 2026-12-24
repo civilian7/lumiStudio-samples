@@ -4,7 +4,7 @@
 
 | 샘플 | 내용 | 상태 |
 |---|---|---|
-| [lumiZip](#lumizip) | 압축 프로그램 | [내려받아](https://github.com/civilian7/lumiStudio-samples/releases/latest) 쓸 수 있습니다 |
+| [lumiZip](#lumizip) | 압축 프로그램 | [Microsoft Store](https://apps.microsoft.com/detail/9MV95C4VC73G)나 [GitHub](https://github.com/civilian7/lumiStudio-samples/releases/latest)에서 받아 쓸 수 있습니다 |
 | [차트 탐색기](chartexplorer) | 차트 129가지와 그리는 소스를 나란히 보여 주는 프로그램 | [내려받아](https://github.com/civilian7/lumiStudio-samples/releases/tag/chartexplorer-v0.1.0) 쓸 수 있습니다 |
 | [SimpleLedger](https://github.com/civilian7/lumiStudio-samples/tree/01a0ef3/simpleledger) | 자영업자를 위한 간편장부 | 별도 저장소로 옮겼습니다. 링크는 여기에 있던 마지막 소스입니다 |
 
@@ -63,14 +63,16 @@ Mac에서 만든 압축 파일을 Windows에서 풀면 한글 이름의 자모�
 
 ### 설치
 
-[내려받기 페이지](https://github.com/civilian7/lumiStudio-samples/releases/latest)에서 파일 하나를 고릅니다.
+가장 쉬운 방법은 **[Microsoft Store에서 설치](https://apps.microsoft.com/detail/9MV95C4VC73G)**하는 것입니다. 경고 창이 나오지 않고 업데이트도 스토어가 합니다.
+
+스토어를 쓰지 않는다면 [내려받기 페이지](https://github.com/civilian7/lumiStudio-samples/releases/latest)에서 파일 하나를 고릅니다.
 
 | 파일 | 이럴 때 |
 |---|---|
 | `LumiZip-setup-버전.exe` | 설치해서 쓸 때. 잘 모르겠으면 이것을 받으세요 |
 | `LumiZip-버전.zip` | 설치하지 않고 쓸 때. 원하는 폴더에 풀고 `LumiZip.exe`를 실행합니다 |
 
-아직 코드 서명을 하지 않아 처음 실행할 때 Windows가 경고할 수 있습니다. 그럴 때는 [설명서의 설치하기](lumiZip/docs/manual.md#설치하기)를 보세요.
+내려받은 파일은 아직 코드 서명을 하지 않아 처음 실행할 때 Windows가 경고할 수 있습니다. 그럴 때는 [설명서의 설치하기](lumiZip/docs/manual.md#설치하기)를 보세요.
 
 ### 이런 일도 합니다
 
@@ -89,7 +91,7 @@ Mac에서 만든 압축 파일을 Windows에서 풀면 한글 이름의 자모�
 - **내 로고**: 첫 화면의 배경에 회사 로고나 좋아하는 그림을 넣습니다.
 - **명령줄**: 창에서 하는 압축과 풀기를 [명령으로도](lumiZip/docs/manual.md#명령줄) 실행합니다.
 
-새 버전이 나오면 왼쪽 위의 **lumiZip** 버튼이 깜빡입니다. 메뉴에서 바뀐 내용을 보고 업데이트할 수 있습니다.
+새 버전이 나오면 왼쪽 위의 **lumiZip** 버튼이 깜빡입니다. 메뉴에서 바뀐 내용을 보고 업데이트할 수 있습니다. 스토어에서 받은 lumiZip은 스토어가 업데이트합니다.
 
 ### 지원 형식
 
