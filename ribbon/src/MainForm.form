@@ -4,6 +4,7 @@ form RibbonWindow: TRibbonWindow {
   Caption = "리본 데모"
   Width = 1100
   Height = 680
+  CaptionBarHeight = 48
   OnCreate = WindowCreate
 
   Ribbon: TRibbon {
