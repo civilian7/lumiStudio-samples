@@ -36,6 +36,7 @@ form RibbonWindow: TRibbonWindow {
             IconName = "edit-paste"
             KeyTip = "ZC"
             ShowLauncher = true
+            LauncherKeyTip = "QC"
             Items = [
               {
                 Caption = "붙여넣기"
@@ -75,6 +76,7 @@ form RibbonWindow: TRibbonWindow {
             IconName = "font-color"
             KeyTip = "ZF"
             ShowLauncher = true
+            LauncherKeyTip = "QF"
             Items = [
               {
                 Kind = rikControl
