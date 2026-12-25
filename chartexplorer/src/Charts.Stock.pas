@@ -158,6 +158,43 @@ begin
   Chart.Changed;
 end;
 
+procedure DrawStockProfile(Chart: TStockChart; Data: TChartData);
+begin
+  { where the trading was: the volume of the bars in sight, gathered by price; and the highest and the lowest of them }
+  Chart.Bars.SetData(BarsOf(Data));
+  Chart.ShowVolumeProfile := True;
+  Chart.ProfileRows := 30;
+  Chart.ShowExtremes := True;
+  Chart.ShowLast(150);
+end;
+
+procedure DrawStockMarks(Chart: TStockChart; Data: TChartData);
+begin
+  var Bars := BarsOf(Data);
+  Chart.Bars.SetData(Bars);
+  Chart.ShowLast(150);
+
+  { bought at the lowest close of the last hundred and fifty days, sold at the highest after it }
+  var Bought := High(Bars) - 149;
+  for var I := Bought to High(Bars) do
+    if Bars[I].Close < Bars[Bought].Close then
+      Bought := I;
+
+  var Sold := Bought;
+  for var I := Bought to High(Bars) do
+    if Bars[I].Close > Bars[Sold].Close then
+      Sold := I;
+
+  Chart.AddMark(Bars[Bought].Time, smkBuy, '매수');
+  if Sold > Bought then
+    Chart.AddMark(Bars[Sold].Time, smkSell, '매도');
+
+  { lines across the plot at prices of one's own }
+  Chart.AddPriceLine(Bars[Bought].Close, '매입가');
+  Chart.AddPriceLine(Bars[Bought].Close * 1.2, '목표가 +20%', Chart.Colors.UpColor);
+  Chart.AddPriceLine(Bars[Bought].Close * 0.93, '손절가 -7%', Chart.Colors.DownColor);
+end;
+
 procedure RegisterCharts;
 begin
   var List := Category('주식 차트', 'SOURCE_STOCK');
@@ -173,6 +210,8 @@ begin
   List.Add('주봉으로 묶기', 'DrawStockWeeks', 'bitcoin', DrawStockWeeks);
   List.Add('로그 축', 'DrawStockLog', 'bitcoin', DrawStockLog);
   List.Add('그리기 도구: 피보나치 되돌림, 추세선', 'DrawStockDrawings', 'bitcoin', DrawStockDrawings);
+  List.Add('매물대와 최고·최저', 'DrawStockProfile', 'bitcoin', DrawStockProfile);
+  List.Add('매매 표시와 가격선', 'DrawStockMarks', 'bitcoin', DrawStockMarks);
 end;
 
 initialization
