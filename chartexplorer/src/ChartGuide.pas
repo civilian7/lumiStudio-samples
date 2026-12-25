@@ -11,6 +11,11 @@ uses
   ChartCatalog;
 {$ENDREGION}
 
+const
+  { the page's two links about the data file; the form opens the file, or its folder with the file picked }
+  OPEN_DATA_LINK = 'https://chartexplorer.invalid/open-data';
+  SHOW_DATA_LINK = 'https://chartexplorer.invalid/show-data';
+
 /// <summary>The page of AEntry. AData is its data file, AFileName that file's name.</summary>
 function GuideMarkdown(AEntry: TChartEntry; AData: TChartData; const AFileName: string): string;
 
@@ -165,6 +170,31 @@ begin
   end;
 end;
 
+{ the file's first lines, the long ones shortened; ACut says whether anything was left out }
+function Excerpt(const AText: string; out ACut: Boolean): string;
+const
+  LINES = 60;
+  WIDTH = 160;
+begin
+  var All := autofree TStringList.Create;
+  All.Text := AText;
+  ACut := All.Count > LINES;
+
+  var Kept := autofree TStringList.Create;
+  for var I := 0 to Min(LINES, All.Count) - 1 do
+    if Length(All[I]) > WIDTH then
+    begin
+      Kept.Add(All[I].Substring(0, WIDTH) + ' …');
+      ACut := True;
+    end
+    else
+      Kept.Add(All[I]);
+
+  if All.Count > LINES then
+    Kept.Add('…');
+  Result := Kept.Text.TrimRight;
+end;
+
 { the Add... methods the source calls, once each }
 function AddCalls(const ASource: string): string;
 const
@@ -249,6 +279,23 @@ begin
   Page.Add('');
   Page.Add('```pascal');
   Page.Add(Source.TrimRight);
+  Page.Add('```');
+  Page.Add('');
+
+  Page.Add('## 자료 파일');
+  Page.Add('');
+  var Cut: Boolean;
+  var Json := Excerpt(AData.Text, Cut);
+  if Cut then
+    Page.Add(Format('`data\%s` 의 앞부분이다. 파일 전체는 %s자라서 긴 줄과 뒤쪽은 줄였다.',
+      [AFileName, FormatFloat('#,##0', Length(AData.Text))]))
+  else
+    Page.Add(Format('`data\%s` 전체다.', [AFileName]));
+  Page.Add('');
+  Page.Add(Format('[원본 파일 열기](%s) · [폴더에서 보기](%s)', [OPEN_DATA_LINK, SHOW_DATA_LINK]));
+  Page.Add('');
+  Page.Add('```json');
+  Page.Add(Json);
   Page.Add('```');
 
   Result := Page.Text;

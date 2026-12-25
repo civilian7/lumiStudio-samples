@@ -6,7 +6,87 @@ form ExplorerForm: TExplorerForm {
   Caption = "차트 탐색기"
   StartPosition = spScreenCenter
   OnCreate = FormCreate
+  CommandBar: TToolBar {
+    Height = 40
+    Align = alTop
+    BottomLine = true
+    Indent = 4
+    ItemPadding = 8
+    ShowHint = true
+    Items = [
+      {
+        Name = "previous"
+        IconName = "chevron-left"
+        DisplayStyle = dsIconAndText
+        Caption = "이전"
+        AccessibleName = "앞 차트"
+        Hint = "앞 차트"
+        OnClick = PreviousClick
+      }
+      {
+        Name = "next"
+        IconName = "chevron-right"
+        DisplayStyle = dsIconAndText
+        Caption = "다음"
+        AccessibleName = "다음 차트"
+        Hint = "다음 차트"
+        OnClick = NextClick
+      }
+      {
+        ItemType = tisSeparator
+      }
+      {
+        Name = "png"
+        IconName = "image"
+        DisplayStyle = dsIconAndText
+        Caption = "PNG 저장"
+        AccessibleName = "차트를 PNG 그림으로 저장"
+        Hint = "차트를 PNG 그림으로 저장"
+        OnClick = SavePngClick
+      }
+      {
+        Name = "svg"
+        IconName = "export"
+        DisplayStyle = dsIconAndText
+        Caption = "SVG 저장"
+        AccessibleName = "차트를 SVG 그림으로 저장"
+        Hint = "차트를 SVG 그림으로 저장"
+        OnClick = SaveSvgClick
+      }
+      {
+        Name = "copy"
+        IconName = "copy"
+        DisplayStyle = dsIconAndText
+        Caption = "복사"
+        AccessibleName = "차트를 클립보드에 그림으로 복사"
+        Hint = "차트를 클립보드에 그림으로 복사"
+        OnClick = CopyClick
+      }
+      {
+        ItemType = tisSeparator
+      }
+      {
+        Name = "data"
+        IconName = "file"
+        DisplayStyle = dsIconAndText
+        Caption = "원본 데이터"
+        AccessibleName = "이 차트의 자료 파일 열기"
+        Hint = "이 차트의 자료 파일 열기"
+        OnClick = OpenDataClick
+      }
+      {
+        Name = "folder"
+        IconName = "folder"
+        DisplayStyle = dsIconAndText
+        Caption = "폴더에서 보기"
+        AccessibleName = "자료 파일을 탐색기에서 보기"
+        Hint = "자료 파일을 탐색기에서 보기"
+        OnClick = ShowDataClick
+      }
+    ]
+  }
   Status: TStatusBar {
+    OnPanelClick = StatusPanelClick
     Panels = [
       {
         Name = "origin"

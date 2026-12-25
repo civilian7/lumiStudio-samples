@@ -7,9 +7,13 @@ uses
   System.SysUtils,
   System.Classes,
   System.IOUtils,
+  Winapi.Windows,
+  Winapi.ShellAPI,
   Vcl.Controls,
   Vcl.Forms,
   Vcl.TreeView,
+  Vcl.Bar,
+  Vcl.Dialogs,
   Vcl.Svg,
   Vcl.Splitter,
   Vcl.StatusBar,
@@ -29,6 +33,7 @@ uses
 type
   TExplorerForm = class(TForm)
   published
+    CommandBar: TToolBar;
     Status: TStatusBar;
     ChartTree: TTreeView;
     TreeSplitter: TSplitter;
@@ -41,14 +46,32 @@ type
     procedure FormCreate(Sender: TObject);
     procedure ChartTreeNodeSelected(ANode: TTreeNode);
     procedure PagesTabChange(ASender: TObject; ATabIndex: Integer);
+    procedure AboutViewLinkClick(ASender: TObject; const AHref, AKind: string; ACtrl: Boolean);
+    procedure StatusPanelClick(Sender: TObject; APanelIndex: Integer);
+    procedure AboutViewDocumentLoaded(Sender: TObject);
+    procedure PreviousClick(Sender: TObject);
+    procedure NextClick(Sender: TObject);
+    procedure SavePngClick(Sender: TObject);
+    procedure SaveSvgClick(Sender: TObject);
+    procedure CopyClick(Sender: TObject);
+    procedure OpenDataClick(Sender: TObject);
+    procedure ShowDataClick(Sender: TObject);
   private
     { data, beside the program: bin\data }
     FDataFolder: string;
     { the page beside the chart is Markdown in a web view; without WebView2 or lumiwebview.dll it is shown as it is written }
     FHasWeb: Boolean;
+    { the data file of the chart on show }
+    FDataFile: string;
+    { the chart on show, and every chart's node in the tree }
+    FEntry: TChartEntry;
+    FNodes: TArray<TTreeNode>;
     { the two other controls an entry may draw on, beside Chart; made anew for each stock chart }
     FPanes: TPanesView;
     FStock: TStockChart;
+    procedure OpenDataFile(AInFolder: Boolean);
+    procedure Step(ABy: Integer);
+    procedure SavePicture(const AKind: string);
     procedure FillTree;
     procedure DrawEntry(AEntry: TChartEntry; AData: TChartData);
     procedure ShowEntry(AEntry: TChartEntry);
@@ -95,6 +118,8 @@ procedure TExplorerForm.FillTree;
 begin
   FHasWeb := TWebView.IsRuntimeInstalled;
   AboutView.Visible := FHasWeb;
+  AboutView.OnLinkClick := AboutViewLinkClick;
+  AboutView.OnDocumentLoaded := AboutViewDocumentLoaded;
   AboutText.Visible := not FHasWeb;
   SvgIcons.RegisterFromFolder(TPath.Combine(TPath.GetDirectoryName(ParamStr(0)), 'icons'));
   var Parent: TTreeNode := nil;
@@ -108,6 +133,7 @@ begin
     end;
 
     var Node := Parent.AddChild(Entries[I].Title);
+    FNodes := FNodes + [Node];
     Node.Tag := I;
     { the picture of the chart's shape: bin\icons\<procedure>.svg (tools\build_icons.py draws them) }
     Node.IconName := Entries[I].Routine;
@@ -139,6 +165,112 @@ begin
     AboutView.Align := alNone;
     AboutView.SetBounds(0, 0, 8, 8);
   end;
+end;
+
+{ the data file in the program Windows opens .json with, or its folder with the file picked }
+procedure TExplorerForm.OpenDataFile(AInFolder: Boolean);
+begin
+  if not TFile.Exists(FDataFile) then
+    Exit;
+
+  if AInFolder then
+    ShellExecute(Handle, 'open', 'explorer.exe', PChar('/select,"' + FDataFile + '"'), nil, SW_SHOWNORMAL)
+  else
+    ShellExecute(Handle, 'open', PChar(FDataFile), nil, nil, SW_SHOWNORMAL);
+end;
+
+procedure TExplorerForm.AboutViewLinkClick(ASender: TObject; const AHref, AKind: string; ACtrl: Boolean);
+begin
+  if AHref.StartsWith(OPEN_DATA_LINK) then
+    OpenDataFile(False)
+  else if AHref.StartsWith(SHOW_DATA_LINK) then
+    OpenDataFile(True);
+end;
+
+{ the chart before or after the one on show, picked in the tree as a click would }
+procedure TExplorerForm.Step(ABy: Integer);
+begin
+  var Place := Entries.IndexOf(FEntry) + ABy;
+  if (Place < 0) or (Place >= Entries.Count) then
+    Exit;
+
+  FNodes[Place].Parent.Expanded := True;
+  ChartTree.SelectNode(FNodes[Place]);
+  if FEntry <> Entries[Place] then
+    ShowEntry(Entries[Place]);
+end;
+
+procedure TExplorerForm.PreviousClick(Sender: TObject);
+begin
+  Step(-1);
+end;
+
+procedure TExplorerForm.NextClick(Sender: TObject);
+begin
+  Step(1);
+end;
+
+{ the chart on show to a file the user names: AKind is "png" or "svg" }
+procedure TExplorerForm.SavePicture(const AKind: string);
+begin
+  var Dialog := autofree TSaveDialog.Create(nil);
+  Dialog.Filter := AKind.ToUpper + '|*.' + AKind;
+  Dialog.DefaultExt := AKind;
+  Dialog.FileName := FEntry.Routine + '.' + AKind;
+  Dialog.Options := [ofOverwritePrompt, ofPathMustExist];
+  if not Dialog.Execute then
+    Exit;
+
+  var IsPng := AKind = 'png';
+  if Assigned(FEntry.DrawStock) then
+    if IsPng then FStock.SaveToPng(Dialog.FileName) else FStock.SaveToSvg(Dialog.FileName)
+  else if Assigned(FEntry.DrawPanes) then
+    if IsPng then FPanes.SaveToPng(Dialog.FileName) else FPanes.SaveToSvg(Dialog.FileName)
+  else if IsPng then
+    Chart.SaveToPng(Dialog.FileName)
+  else
+    Chart.SaveToSvg(Dialog.FileName);
+end;
+
+procedure TExplorerForm.SavePngClick(Sender: TObject);
+begin
+  SavePicture('png');
+end;
+
+procedure TExplorerForm.SaveSvgClick(Sender: TObject);
+begin
+  SavePicture('svg');
+end;
+
+procedure TExplorerForm.CopyClick(Sender: TObject);
+begin
+  if Assigned(FEntry.DrawStock) then
+    FStock.CopyToClipboard
+  else if Assigned(FEntry.Draw) then
+    Chart.CopyToClipboard;
+end;
+
+procedure TExplorerForm.OpenDataClick(Sender: TObject);
+begin
+  OpenDataFile(False);
+end;
+
+procedure TExplorerForm.ShowDataClick(Sender: TObject);
+begin
+  OpenDataFile(True);
+end;
+
+{ a new chart's page is read from its top, wherever the last one was left }
+procedure TExplorerForm.AboutViewDocumentLoaded(Sender: TObject);
+begin
+  AboutView.ScrollToLine(0);
+end;
+
+{ a click on the file's name in the status bar opens the file too }
+procedure TExplorerForm.StatusPanelClick(Sender: TObject; APanelIndex: Integer);
+begin
+  if Status.Panels[APanelIndex].Name = 'file' then
+    OpenDataFile(False);
 end;
 
 { the control the entry draws on is shown, the others hidden }
@@ -188,13 +320,21 @@ end;
 procedure TExplorerForm.ShowEntry(AEntry: TChartEntry);
 begin
   var FileName := AEntry.DataFile + '.json';
-  var Data := autofree TChartData.Create(TPath.Combine(FDataFolder, FileName));
+  FEntry := AEntry;
+  FDataFile := TPath.Combine(FDataFolder, FileName);
+  var Data := autofree TChartData.Create(FDataFile);
   DrawEntry(AEntry, Data);
   var Guide := GuideMarkdown(AEntry, Data, FileName);
   if FHasWeb then
     AboutView.Markdown := Guide
   else
     AboutText.Text := Guide;
+
+  var Place := Entries.IndexOf(AEntry);
+  CommandBar.FindByName('previous').Enabled := Place > 0;
+  CommandBar.FindByName('next').Enabled := Place < Entries.Count - 1;
+  { the plots under one another have no copy of their own }
+  CommandBar.FindByName('copy').Enabled := not Assigned(AEntry.DrawPanes);
 
   Status.Panels.Find('origin').Text := '자료: ' + Data.Source;
   Status.Panels.Find('file').Text := 'data\' + FileName;
