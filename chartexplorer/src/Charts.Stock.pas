@@ -15,6 +15,7 @@ uses
   Vcl.StockChart,
   Stock.Types,
   Stock.Map,
+  Stock.Alerts,
   Stock.Scene,
   Stock.Drawings,
   ChartData,
@@ -386,6 +387,26 @@ begin
   TTradeFeed.CreateFor(Chart, Bars[High(Bars)].Close, Times[High(Times)] + 5 / SecsPerDay);
 end;
 
+procedure DrawStockAlerts(Chart: TStockChart; Data: TChartData);
+begin
+  var Bars := BarsOf(Data);
+  Chart.Bars.SetData(Bars);
+  Chart.Indicators.Add('RSI');
+  Chart.ShowLast(90);
+
+  { a price above the last close rings when it is reached from below, one below it when it is reached from above }
+  var Price := Bars[High(Bars)].Close;
+  Chart.AddAlert(Round(Price * 1.0008), '돌파');
+  Chart.AddAlert(Round(Price * 0.9992), '이탈');
+
+  { an indicator rings once for each bar that meets the condition }
+  Chart.AddIndicatorAlert('RSI', '', saoCrossUp, 50);
+
+  { trades made up to go on from the last bar: a bar that rings gets a blinking ring }
+  var Times := Data.Dates('dates');
+  TTradeFeed.CreateFor(Chart, Price, Times[High(Times)] + 5 / SecsPerDay);
+end;
+
 procedure DrawStockMarks(Chart: TStockChart; Data: TChartData);
 begin
   var Bars := BarsOf(Data);
@@ -441,6 +462,7 @@ begin
   List.Add('종목 비교: 비트코인과 이더리움', 'DrawStockCompare', 'bitcoin', DrawStockCompare);
   List.Add('정규장 시간: 장 밖 음영, 시가·종가 선', 'DrawStockSession', 'bitcoin-minutes', DrawStockSession);
   List.Add('실시간 체결: 당일 봉, 호가 잔량, 체결량', 'DrawStockTrades', 'bitcoin-minutes', DrawStockTrades);
+  List.Add('알림: 가격과 지표', 'DrawStockAlerts', 'bitcoin-minutes', DrawStockAlerts);
 end;
 
 initialization
