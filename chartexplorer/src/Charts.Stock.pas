@@ -208,7 +208,8 @@ begin
   if Sold > Bought then
     Chart.AddMark(Bars[Sold].Time, smkSell, '매도');
 
-  { lines across the plot at prices of one's own }
+  { lines across the plot at prices of one's own; they can be dragged to other prices }
+  Chart.MovablePriceLines := True;
   Chart.AddPriceLine(Bars[Bought].Close, '매입가');
   Chart.AddPriceLine(Bars[Bought].Close * 1.2, '목표가 +20%', Chart.Colors.UpColor);
   Chart.AddPriceLine(Bars[Bought].Close * 0.93, '손절가 -7%', Chart.Colors.DownColor);
