@@ -72,6 +72,8 @@ def sources():
                        '&startTime=1735689600000&limit=365')
     yield 'eth.json', ('https://data-api.binance.vision/api/v3/klines?symbol=ETHUSDT&interval=1d'
                        '&startTime=1735689600000&limit=365')
+    yield 'btcmin.json', ('https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1m'
+                          '&startTime=1767117600000&limit=720')
     yield 'krw.json', 'https://api.frankfurter.dev/v1/2024-01-01..2025-12-31?base=USD&symbols=KRW'
     yield 'seoul25.json', (ARCHIVE + SEOUL + 'start_date=2025-01-01&end_date=2025-12-31'
                            '&daily=temperature_2m_mean,temperature_2m_max,temperature_2m_min,precipitation_sum'
@@ -389,6 +391,12 @@ save('bitcoin', 'Binance 공개 시세 (BTC/USDT 일봉)', 'https://data.binance
      dates=[datetime.datetime.fromtimestamp(c[0] / 1000, datetime.timezone.utc).date().isoformat() for c in candles],
      **{key: nums([c[i] for c in candles], 0) for i, key in ((1, 'open'), (2, 'high'), (3, 'low'), (4, 'close'), (5, 'volume'))},
      ethereum=nums([c[4] for c in load('eth.json')], 0))
+minutes = load('btcmin.json')
+save('bitcoin-minutes', 'Binance 공개 시세 (BTC/USDT 1분봉)', 'https://data.binance.vision', '공개 시세 자료',
+     note='2025-12-30 18:00 ~ 2025-12-31 05:59 (UTC), 가격 달러, 거래량 BTC',
+     dates=[datetime.datetime.fromtimestamp(c[0] / 1000, datetime.timezone.utc).strftime('%Y-%m-%d %H:%M') for c in minutes],
+     **{key: nums([c[i] for c in minutes], 1) for i, key in ((1, 'open'), (2, 'high'), (3, 'low'), (4, 'close'))},
+     volume=nums([c[5] for c in minutes], 2))
 rates = load('krw.json')['rates']
 save('usd-krw', '유럽중앙은행 기준환율 (Frankfurter API)', 'https://frankfurter.dev', '공개 자료', note='1달러의 원화 값',
      dates=list(rates), rates=[num(r['KRW']) for r in rates.values()])

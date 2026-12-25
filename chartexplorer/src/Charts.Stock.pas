@@ -197,18 +197,20 @@ type
   private
     FChart: TStockChart;
     FPrice: Double;
+    FTime: TDateTime;
     FSeed: Cardinal;
     function Next(Count: Integer): Integer;
     procedure Trade(Sender: TObject);
   public
-    constructor CreateFor(Chart: TStockChart; Price: Double);
+    constructor CreateFor(Chart: TStockChart; Price: Double; Time: TDateTime);
   end;
 
-constructor TTradeFeed.CreateFor(Chart: TStockChart; Price: Double);
+constructor TTradeFeed.CreateFor(Chart: TStockChart; Price: Double; Time: TDateTime);
 begin
   inherited Create(Chart);
   FChart := Chart;
   FPrice := Price;
+  FTime := Time;
   FSeed := 20251231;
   Interval := 350;
   { the timer runs once it has a handler }
@@ -224,20 +226,25 @@ end;
 
 procedure TTradeFeed.Trade(Sender: TObject);
 begin
-  { a step of up to a third of a percent either way, and a volume of 1 to 40 }
-  FPrice := Round(FPrice * (1 + (Next(201) - 100) / 30000));
-  FChart.AddTick(Now, FPrice, Next(40) + 1);
+  { a step of up to a thirtieth of a percent either way, and a volume of 0.1 to 4 }
+  FPrice := Round(FPrice * (1 + (Next(201) - 100) / 300000));
+  { the trades go on from the minute of the last bar }
+  FChart.AddTick(FTime, FPrice, (Next(40) + 1) / 10);
+  FTime := FTime + 20 / SecsPerDay;
 end;
 
 procedure DrawStockTrades(Chart: TStockChart; Data: TChartData);
 begin
+  { bars of one minute: the day they belong to is drawn as one large bar at the right end }
   var Bars := BarsOf(Data);
   Chart.Bars.SetData(Bars);
-  Chart.ShowLast(40);
+  Chart.ShowLast(90);
+  Chart.ShowTodayBar := True;
 
-  { each trade grows today's bar; its volume rises beside the bar and fades: above for a higher price, below for a lower }
+  { each trade grows the last bar and the day's; its volume rises beside the bar and fades: above for a higher price, below for a lower }
   Chart.TickEffectMs := 1500;
-  TTradeFeed.CreateFor(Chart, Bars[High(Bars)].Close);
+  var Times := Data.Dates('dates');
+  TTradeFeed.CreateFor(Chart, Bars[High(Bars)].Close, Times[High(Times)] + 5 / SecsPerDay);
 end;
 
 procedure DrawStockMarks(Chart: TStockChart; Data: TChartData);
@@ -286,7 +293,7 @@ begin
   List.Add('매물대와 최고·최저', 'DrawStockProfile', 'bitcoin', DrawStockProfile);
   List.Add('매매 표시와 가격선', 'DrawStockMarks', 'bitcoin', DrawStockMarks);
   List.Add('종목 비교: 비트코인과 이더리움', 'DrawStockCompare', 'bitcoin', DrawStockCompare);
-  List.Add('실시간 체결: 떠오르는 체결량', 'DrawStockTrades', 'bitcoin', DrawStockTrades);
+  List.Add('실시간 체결: 당일 봉과 떠오르는 체결량', 'DrawStockTrades', 'bitcoin-minutes', DrawStockTrades);
 end;
 
 initialization
