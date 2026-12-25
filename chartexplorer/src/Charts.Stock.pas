@@ -142,6 +142,52 @@ begin
   Chart.ShowVolume := False;
 end;
 
+procedure DrawStockKagi(Chart: TStockChart; Data: TChartData);
+begin
+  { the line turns when the close comes back 6,000 dollars; thick above the last shoulder, thin below the last waist }
+  Chart.Bars.SetData(BarsOf(Data));
+  Chart.Kind := sckKagi;
+  Chart.BoxSize := 6000;
+  Chart.ShowVolume := False;
+  Chart.ShowLast(0);
+end;
+
+procedure DrawStockPointFigure(Chart: TStockChart; Data: TChartData);
+begin
+  { a cross for every 2,000 dollars up, a nought for every 2,000 down; three boxes back start the next column }
+  Chart.Bars.SetData(BarsOf(Data));
+  Chart.Kind := sckPointFigure;
+  Chart.BoxSize := 2000;
+  Chart.ReversalBoxes := 3;
+  Chart.ShowVolume := False;
+end;
+
+procedure DrawStockEquiVolume(Chart: TStockChart; Data: TChartData);
+begin
+  { a box from the low to the high, as wide as the day's volume }
+  Chart.Bars.SetData(BarsOf(Data));
+  Chart.Kind := sckEquiVolume;
+  Chart.ShowVolume := False;
+  Chart.ShowLast(80);
+end;
+
+procedure DrawStockEnvelope(Chart: TStockChart; Data: TChartData);
+begin
+  { the closes as one line, wrapped in a band from the high to the low }
+  Chart.Bars.SetData(BarsOf(Data));
+  Chart.Kind := sckEnvelope;
+  Chart.ShowLast(150);
+end;
+
+procedure DrawStockZigZag(Chart: TStockChart; Data: TChartData);
+begin
+  { a line from turn to turn: a turn is ten percent back from the farthest price }
+  Chart.Bars.SetData(BarsOf(Data));
+  Chart.Kind := sckZigZag;
+  Chart.SwingPercent := 10;
+  Chart.ShowLast(400);
+end;
+
 procedure DrawStockWeeks(Chart: TStockChart; Data: TChartData);
 begin
   { the days gathered into weeks; the indicators are counted again from the weeks }
@@ -354,6 +400,11 @@ begin
   List.Add('영역', 'DrawStockArea', 'bitcoin', DrawStockArea);
   List.Add('렌코', 'DrawStockRenko', 'bitcoin', DrawStockRenko);
   List.Add('삼선전환도', 'DrawStockLineBreak', 'bitcoin', DrawStockLineBreak);
+  List.Add('카기', 'DrawStockKagi', 'bitcoin', DrawStockKagi);
+  List.Add('점수도(P&F)', 'DrawStockPointFigure', 'bitcoin', DrawStockPointFigure);
+  List.Add('이퀴볼륨', 'DrawStockEquiVolume', 'bitcoin', DrawStockEquiVolume);
+  List.Add('봉 감싸기: 종가선과 고저 띠', 'DrawStockEnvelope', 'bitcoin', DrawStockEnvelope);
+  List.Add('지그재그', 'DrawStockZigZag', 'bitcoin', DrawStockZigZag);
   List.Add('주봉으로 묶기', 'DrawStockWeeks', 'bitcoin', DrawStockWeeks);
   List.Add('로그 축', 'DrawStockLog', 'bitcoin', DrawStockLog);
   List.Add('그리기 도구: 피보나치 되돌림, 추세선', 'DrawStockDrawings', 'bitcoin', DrawStockDrawings);
