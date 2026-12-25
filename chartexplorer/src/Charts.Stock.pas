@@ -9,6 +9,9 @@ implementation
 
 {$REGION 'uses'}
 uses
+  System.Classes,
+  System.SysUtils,
+  Vcl.Timers,
   Vcl.StockChart,
   Stock.Types,
   Stock.Map,
@@ -187,6 +190,56 @@ begin
   Chart.AddCompare('이더리움', Other);
 end;
 
+type
+  { trades as they would come from a market: a timer that walks the price up and down. The chart owns it, so it goes
+    with the chart. }
+  TTradeFeed = class(TTimer)
+  private
+    FChart: TStockChart;
+    FPrice: Double;
+    FSeed: Cardinal;
+    function Next(Count: Integer): Integer;
+    procedure Trade(Sender: TObject);
+  public
+    constructor CreateFor(Chart: TStockChart; Price: Double);
+  end;
+
+constructor TTradeFeed.CreateFor(Chart: TStockChart; Price: Double);
+begin
+  inherited Create(Chart);
+  FChart := Chart;
+  FPrice := Price;
+  FSeed := 20251231;
+  Interval := 350;
+  { the timer runs once it has a handler }
+  OnTimer := Trade;
+end;
+
+{ the same trades every time: a small generator of its own }
+function TTradeFeed.Next(Count: Integer): Integer;
+begin
+  FSeed := FSeed * 1103515245 + 12345;
+  Result := (FSeed shr 16) mod Cardinal(Count);
+end;
+
+procedure TTradeFeed.Trade(Sender: TObject);
+begin
+  { a step of up to a third of a percent either way, and a volume of 1 to 40 }
+  FPrice := Round(FPrice * (1 + (Next(201) - 100) / 30000));
+  FChart.AddTick(Now, FPrice, Next(40) + 1);
+end;
+
+procedure DrawStockTrades(Chart: TStockChart; Data: TChartData);
+begin
+  var Bars := BarsOf(Data);
+  Chart.Bars.SetData(Bars);
+  Chart.ShowLast(40);
+
+  { each trade grows today's bar; its volume rises beside the bar and fades: above for a higher price, below for a lower }
+  Chart.TickEffectMs := 1500;
+  TTradeFeed.CreateFor(Chart, Bars[High(Bars)].Close);
+end;
+
 procedure DrawStockMarks(Chart: TStockChart; Data: TChartData);
 begin
   var Bars := BarsOf(Data);
@@ -233,6 +286,7 @@ begin
   List.Add('매물대와 최고·최저', 'DrawStockProfile', 'bitcoin', DrawStockProfile);
   List.Add('매매 표시와 가격선', 'DrawStockMarks', 'bitcoin', DrawStockMarks);
   List.Add('종목 비교: 비트코인과 이더리움', 'DrawStockCompare', 'bitcoin', DrawStockCompare);
+  List.Add('실시간 체결: 떠오르는 체결량', 'DrawStockTrades', 'bitcoin', DrawStockTrades);
 end;
 
 initialization
