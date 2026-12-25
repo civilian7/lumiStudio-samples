@@ -1,5 +1,0 @@
-{
-	"main": "EngineTest.fpr",
-	"paths": ["../src/engine"],
-	"outputDir": "../bin"
-}

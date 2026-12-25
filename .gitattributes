@@ -1,8 +1,2 @@
 * text=auto
 *.ico binary
-lumiZip/tests/data/alzip/*.* binary
-lumiZip/tests/data/alzip/*.md text
-lumiZip/tests/data/alzip/*.json text
-lumiZip/tests/data/locked/* binary
-lumiZip/tests/data/locked/*.md text -binary
-lumiZip/tests/data/locked/*.json text -binary
