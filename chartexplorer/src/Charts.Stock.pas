@@ -43,6 +43,18 @@ begin
   Chart.ShowLast(120);
 end;
 
+procedure DrawStockLevels(Chart: TStockChart; Data: TChartData);
+begin
+  { the prices the highs and lows came back to; a turn of five percent suits a coin's days better than three }
+  Chart.Bars.SetData(BarsOf(Data));
+  Chart.ShowLast(250);
+  var Params := Chart.LevelParams;
+  Params.SwingPercent := 5;
+  Params.TolerancePercent := 1.5;
+  Chart.LevelParams := Params;
+  Chart.ShowAutoLevels := True;
+end;
+
 procedure DrawStockIndicators(Chart: TStockChart; Data: TChartData);
 begin
   { an indicator to a line, with its numbers; those that are not prices get plots below }
@@ -320,6 +332,7 @@ begin
   List.Add('그리기 도구: 피보나치 되돌림, 추세선', 'DrawStockDrawings', 'bitcoin', DrawStockDrawings);
   List.Add('매물대와 최고·최저', 'DrawStockProfile', 'bitcoin', DrawStockProfile);
   List.Add('매매 표시와 가격선', 'DrawStockMarks', 'bitcoin', DrawStockMarks);
+  List.Add('자동 지지·저항선', 'DrawStockLevels', 'bitcoin', DrawStockLevels);
   List.Add('종목 비교: 비트코인과 이더리움', 'DrawStockCompare', 'bitcoin', DrawStockCompare);
   List.Add('실시간 체결: 당일 봉, 호가 잔량, 체결량', 'DrawStockTrades', 'bitcoin-minutes', DrawStockTrades);
 end;
