@@ -14,6 +14,8 @@ uses
   Vcl.TreeView,
   Vcl.Bar,
   Vcl.Inspector,
+  Vcl.Panel,
+  Vcl.Breadcrumb,
   Vcl.Splitter,
   ChartSettings,
   Vcl.Dialogs,
@@ -36,6 +38,10 @@ type
   TExplorerForm = class(TForm)
   published
     CommandBar: TToolBar;
+    Body: TPanel;
+    Header: TPanel;
+    ViewBar: TToolBar;
+    Trail: TBreadcrumb;
     Settings: TObjectInspector;
     SettingsSplitter: TSplitter;
     Status: TStatusBar;
@@ -79,6 +85,7 @@ type
     FStock: TStockChart;
     procedure OpenDataFile(AInFolder: Boolean);
     procedure ShowSettings;
+    procedure ShowTrail;
     procedure SettingChanged;
     procedure Step(ABy: Integer);
     procedure SavePicture(const AKind: string);
@@ -215,6 +222,17 @@ begin
     FSettings.ShowChart(Chart);
 end;
 
+{ where the chart stands: the tree's group, then the kind of chart (the title before its colon) }
+procedure TExplorerForm.ShowTrail;
+begin
+  Trail.Items.Clear;
+  Trail.Items.Add('차트');
+  var Place := Entries.IndexOf(FEntry);
+  if (Place >= 0) and (Place < Length(FNodes)) then
+    Trail.Items.Add(FEntry.Category);
+  Trail.Items.Add(FEntry.Title.Split([':'])[0].Trim);
+end;
+
 { a row has changed a property: the chart is drawn again with it }
 procedure TExplorerForm.SettingChanged;
 begin
@@ -230,6 +248,7 @@ procedure TExplorerForm.SettingsClick(Sender: TObject);
 begin
   Settings.Visible := not Settings.Visible;
   SettingsSplitter.Visible := Settings.Visible;
+  ViewBar.FindByName('settings').Checked := Settings.Visible;
 end;
 
 { the chart before or after the one on show, picked in the tree as a click would }
@@ -370,6 +389,7 @@ begin
   var Data := autofree TChartData.Create(FDataFile);
   DrawEntry(AEntry, Data);
   ShowSettings;
+  ShowTrail;
   var Guide := GuideMarkdown(AEntry, Data, FileName);
   if FHasWeb then
     AboutView.Markdown := Guide

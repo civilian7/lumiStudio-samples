@@ -84,18 +84,6 @@ form ExplorerForm: TExplorerForm {
         Hint = "자료 파일을 탐색기에서 보기"
         OnClick = ShowDataClick
       }
-      {
-        ItemType = tisSeparator
-      }
-      {
-        Name = "settings"
-        IconName = "code"
-        DisplayStyle = dsIconAndText
-        Caption = "속성"
-        AccessibleName = "차트의 속성 창 보이기, 숨기기"
-        Hint = "차트의 속성 창 보이기, 숨기기"
-        OnClick = SettingsClick
-      }
     ]
   }
   Status: TStatusBar {
@@ -124,42 +112,70 @@ form ExplorerForm: TExplorerForm {
   TreeSplitter: TSplitter {
     Align = alLeft
   }
-  Settings: TObjectInspector {
-    Width = 300
-    Align = alRight
-    ShowHeader = false
-    SplitterPos = 150
-  }
-  SettingsSplitter: TSplitter {
-    Align = alRight
-  }
-  Pages: TPageControl {
+  Body: TPanel {
     Align = alClient
-    ActivePage = ChartPage
-    ActiveTabIndex = 0
-    OnTabChange = PagesTabChange
-    TabOptions = {
-      Position = tpBottom
-      ShowContextMenu = false
-    }
-    ChartPage: TPageTabSheet {
-      Align = alClient
-      Caption = "차트"
-      Chart: TChart {
+    Header: TPanel {
+      Height = 32
+      Align = alTop
+      ViewBar: TToolBar {
+        Width = 84
+        Align = alRight
+        ShowHint = true
+        Items = [
+          {
+            Name = "settings"
+            IconName = "code"
+            DisplayStyle = dsIconAndText
+            ButtonStyle = bbsCheck
+            Checked = true
+            Caption = "속성"
+            AccessibleName = "차트의 속성 창 보이기, 숨기기"
+            Hint = "차트의 속성 창 보이기, 숨기기"
+            OnClick = SettingsClick
+          }
+        ]
+      }
+      Trail: TBreadcrumb {
         Align = alClient
       }
     }
-    AboutPage: TPageTabSheet {
+    Settings: TObjectInspector {
+      Width = 300
+      Align = alRight
+      ShowHeader = false
+      SplitterPos = 150
+    }
+    SettingsSplitter: TSplitter {
+      Align = alRight
+    }
+    Pages: TPageControl {
       Align = alClient
-      Caption = "설명"
-      AboutView: TMarkdownViewer {
-        Align = alClient
+      ActivePage = ChartPage
+      ActiveTabIndex = 0
+      OnTabChange = PagesTabChange
+      TabOptions = {
+        Position = tpBottom
+        ShowContextMenu = false
       }
-      AboutText: TMemo {
+      ChartPage: TPageTabSheet {
         Align = alClient
-        ReadOnly = true
-        ScrollBars = ssVertical
-        Font.Size = 11
+        Caption = "차트"
+        Chart: TChart {
+          Align = alClient
+        }
+      }
+      AboutPage: TPageTabSheet {
+        Align = alClient
+        Caption = "설명"
+        AboutView: TMarkdownViewer {
+          Align = alClient
+        }
+        AboutText: TMemo {
+          Align = alClient
+          ReadOnly = true
+          ScrollBars = ssVertical
+          Font.Size = 11
+        }
       }
     }
   }
