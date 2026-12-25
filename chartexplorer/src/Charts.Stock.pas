@@ -231,6 +231,18 @@ begin
   { the trades go on from the minute of the last bar }
   FChart.AddTick(FTime, FPrice, (Next(40) + 1) / 10);
   FTime := FTime + 20 / SecsPerDay;
+
+  { the orders waiting on both sides of the price: ten steps of ten dollars, the sellers above and the buyers below }
+  var Asks, Bids: TStockBookLevels;
+  SetLength(Asks, 10);
+  SetLength(Bids, 10);
+  for var I := 0 to 9 do
+  begin
+    Asks[I] := TStockBookLevel.Make(FPrice + (I + 1) * 10, (Next(90) + 10) / 10);
+    Bids[I] := TStockBookLevel.Make(FPrice - (I + 1) * 10, (Next(90) + 10) / 10);
+  end;
+
+  FChart.SetOrderBook(Asks, Bids);
 end;
 
 procedure DrawStockTrades(Chart: TStockChart; Data: TChartData);
@@ -293,7 +305,7 @@ begin
   List.Add('매물대와 최고·최저', 'DrawStockProfile', 'bitcoin', DrawStockProfile);
   List.Add('매매 표시와 가격선', 'DrawStockMarks', 'bitcoin', DrawStockMarks);
   List.Add('종목 비교: 비트코인과 이더리움', 'DrawStockCompare', 'bitcoin', DrawStockCompare);
-  List.Add('실시간 체결: 당일 봉과 떠오르는 체결량', 'DrawStockTrades', 'bitcoin-minutes', DrawStockTrades);
+  List.Add('실시간 체결: 당일 봉, 호가 잔량, 체결량', 'DrawStockTrades', 'bitcoin-minutes', DrawStockTrades);
 end;
 
 initialization
