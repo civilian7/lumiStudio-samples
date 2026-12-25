@@ -387,6 +387,19 @@ begin
   TTradeFeed.CreateFor(Chart, Bars[High(Bars)].Close, Times[High(Times)] + 5 / SecsPerDay);
 end;
 
+procedure DrawStockReplay(Chart: TStockChart; Data: TChartData);
+begin
+  Chart.Bars.SetData(BarsOf(Data));
+  Chart.Indicators.Add('BollingerBands');
+  Chart.Indicators.Add('RSI');
+  Chart.ShowLast(90);
+
+  { from 120 bars before the end, three bars a second: Space stops it, the arrow keys take it a bar at a time }
+  Chart.Replay.Start(Chart.Bars.Count - 120);
+  Chart.Replay.IntervalMs := 330;
+  Chart.Replay.Play;
+end;
+
 procedure DrawStockMinimap(Chart: TStockChart; Data: TChartData);
 begin
   Chart.Bars.SetData(BarsOf(Data));
@@ -473,6 +486,7 @@ begin
   List.Add('주봉으로 묶기', 'DrawStockWeeks', 'bitcoin', DrawStockWeeks);
   List.Add('일봉 뒤에 주봉과 월봉', 'DrawStockLonger', 'bitcoin', DrawStockLonger);
   List.Add('미니맵: 전체 기간에서 옮기기', 'DrawStockMinimap', 'bitcoin', DrawStockMinimap);
+  List.Add('다시 보기: 지난 봉을 하나씩', 'DrawStockReplay', 'bitcoin', DrawStockReplay);
   List.Add('로그 축', 'DrawStockLog', 'bitcoin', DrawStockLog);
   List.Add('그리기 도구: 피보나치 되돌림, 추세선', 'DrawStockDrawings', 'bitcoin', DrawStockDrawings);
   List.Add('그리기 도구: 매수·매도 포지션과 손익비', 'DrawStockPosition', 'bitcoin', DrawStockPosition);
