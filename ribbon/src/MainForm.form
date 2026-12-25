@@ -419,6 +419,7 @@ form RibbonWindow: TRibbonWindow {
   }
   FontCombo: TComboBox {
     Bounds = (0, 0, 130, 24)
+    Hint = "글꼴"
     Style = cbsDropDownList
     Items = """
       맑은 고딕
@@ -431,6 +432,7 @@ form RibbonWindow: TRibbonWindow {
   }
   SizeCombo: TComboBox {
     Bounds = (0, 0, 130, 24)
+    Hint = "글꼴 크기"
     Style = cbsDropDownList
     Items = """
       9
