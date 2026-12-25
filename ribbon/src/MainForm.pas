@@ -6,11 +6,11 @@ unit MainForm;
 interface
 
 uses
-  System.SysUtils, System.Classes, Vcl.Base.Forms, Vcl.Ribbon, Vcl.Backstage, Vcl.Bar, Vcl.ComboBox, Vcl.ListBox,
+  System.SysUtils, System.Classes, Vcl.Base.Forms, Vcl.Forms, Vcl.Ribbon, Vcl.Backstage, Vcl.Bar, Vcl.ComboBox, Vcl.ListBox,
   Vcl.Memo, Vcl.Panel, Vcl.Labels, Vcl.Buttons, Vcl.StatusBar;
 
 type
-  TRibbonWindow = class(TForm)
+  TRibbonWindow = class(TFramelessForm)
   published
     Ribbon: TRibbon;
     FontCombo: TComboBox;

@@ -8,6 +8,7 @@ form RibbonWindow: TRibbonWindow {
 
   Ribbon: TRibbon {
     Backstage = Backstage
+    QuickAccessInTitleBar = true
     QuickAccess = [
       {
         Caption = "저장"
