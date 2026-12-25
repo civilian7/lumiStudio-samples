@@ -168,6 +168,25 @@ begin
   Chart.ShowLast(150);
 end;
 
+procedure DrawStockCompare(Chart: TStockChart; Data: TChartData);
+begin
+  var Bars := BarsOf(Data);
+  Chart.Bars.SetData(Bars);
+  Chart.Kind := sckLine;
+  Chart.ShowVolume := False;
+  Chart.ShowLast(180);
+
+  { the other one has closes only: a bar of one price each day }
+  var Closes := Data.Numbers('ethereum');
+  var Other: TStockBarArray;
+  SetLength(Other, Length(Closes));
+  for var I := 0 to High(Closes) do
+    Other[I] := TStockBar.Make(Bars[I].Time, Closes[I], Closes[I], Closes[I], Closes[I], 0);
+
+  { drawn on the prices of the first, from the same height at the first bar in sight }
+  Chart.AddCompare('이더리움', Other);
+end;
+
 procedure DrawStockMarks(Chart: TStockChart; Data: TChartData);
 begin
   var Bars := BarsOf(Data);
@@ -212,6 +231,7 @@ begin
   List.Add('그리기 도구: 피보나치 되돌림, 추세선', 'DrawStockDrawings', 'bitcoin', DrawStockDrawings);
   List.Add('매물대와 최고·최저', 'DrawStockProfile', 'bitcoin', DrawStockProfile);
   List.Add('매매 표시와 가격선', 'DrawStockMarks', 'bitcoin', DrawStockMarks);
+  List.Add('종목 비교: 비트코인과 이더리움', 'DrawStockCompare', 'bitcoin', DrawStockCompare);
 end;
 
 initialization
