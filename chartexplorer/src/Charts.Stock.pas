@@ -387,6 +387,15 @@ begin
   TTradeFeed.CreateFor(Chart, Bars[High(Bars)].Close, Times[High(Times)] + 5 / SecsPerDay);
 end;
 
+procedure DrawStockMinimap(Chart: TStockChart; Data: TChartData);
+begin
+  Chart.Bars.SetData(BarsOf(Data));
+  Chart.ShowLast(120);
+
+  { the whole time below: drag the part in sight, or either end of it }
+  Chart.ShowMinimap := True;
+end;
+
 procedure DrawStockLonger(Chart: TStockChart; Data: TChartData);
 begin
   Chart.Bars.SetData(BarsOf(Data));
@@ -463,6 +472,7 @@ begin
   List.Add('지그재그', 'DrawStockZigZag', 'bitcoin', DrawStockZigZag);
   List.Add('주봉으로 묶기', 'DrawStockWeeks', 'bitcoin', DrawStockWeeks);
   List.Add('일봉 뒤에 주봉과 월봉', 'DrawStockLonger', 'bitcoin', DrawStockLonger);
+  List.Add('미니맵: 전체 기간에서 옮기기', 'DrawStockMinimap', 'bitcoin', DrawStockMinimap);
   List.Add('로그 축', 'DrawStockLog', 'bitcoin', DrawStockLog);
   List.Add('그리기 도구: 피보나치 되돌림, 추세선', 'DrawStockDrawings', 'bitcoin', DrawStockDrawings);
   List.Add('그리기 도구: 매수·매도 포지션과 손익비', 'DrawStockPosition', 'bitcoin', DrawStockPosition);
