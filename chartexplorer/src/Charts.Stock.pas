@@ -43,6 +43,18 @@ begin
   Chart.ShowLast(120);
 end;
 
+procedure DrawStockSession(Chart: TStockChart; Data: TChartData);
+begin
+  { a coin trades round the clock, so the hours here are made up: a session from midnight to four in the morning,
+    with the minutes before and after it as the trades outside the hours }
+  Chart.Bars.SetData(BarsOf(Data));
+  Chart.ShowLast(420);
+  Chart.Session := TStockSession.Make(0, 0, 4, 0);
+  Chart.ShowSessionShade := True;
+  Chart.ShowSessionPrices := True;
+  Chart.ShowLastChange := True;
+end;
+
 procedure DrawStockLevels(Chart: TStockChart; Data: TChartData);
 begin
   { the prices the highs and lows came back to; a turn of five percent suits a coin's days better than three }
@@ -341,6 +353,7 @@ begin
   List.Add('매매 표시와 가격선', 'DrawStockMarks', 'bitcoin', DrawStockMarks);
   List.Add('자동 지지·저항선과 추세선', 'DrawStockLevels', 'bitcoin', DrawStockLevels);
   List.Add('종목 비교: 비트코인과 이더리움', 'DrawStockCompare', 'bitcoin', DrawStockCompare);
+  List.Add('정규장 시간: 장 밖 음영, 시가·종가 선', 'DrawStockSession', 'bitcoin-minutes', DrawStockSession);
   List.Add('실시간 체결: 당일 봉, 호가 잔량, 체결량', 'DrawStockTrades', 'bitcoin-minutes', DrawStockTrades);
 end;
 
