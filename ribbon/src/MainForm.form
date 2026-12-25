@@ -355,6 +355,12 @@ form RibbonWindow: TRibbonWindow {
                 Checked = true
                 KeyTip = "S"
               }
+              {
+                Caption = "어두운 테마"
+                IconName = "moon"
+                Kind = rikToggle
+                KeyTip = "D"
+              }
             ]
           }
         ]

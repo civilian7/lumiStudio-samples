@@ -7,7 +7,7 @@ interface
 
 uses
   System.SysUtils, System.Classes, Vcl.Base.Forms, Vcl.Forms, Vcl.Ribbon, Vcl.Backstage, Vcl.Bar, Vcl.ComboBox, Vcl.ListBox,
-  Vcl.Memo, Vcl.Panel, Vcl.Labels, Vcl.Buttons, Vcl.StatusBar;
+  Vcl.Memo, Vcl.Panel, Vcl.Labels, Vcl.Buttons, Vcl.StatusBar, Vcl.Themes;
 
 type
   TRibbonWindow = class(TFramelessForm)
@@ -152,6 +152,18 @@ begin
   if AItem.Caption = '상태 표시줄' then
   begin
     StatusBar.Visible := AItem.Checked;
+  end
+  else
+  if AItem.Caption = '어두운 테마' then
+  begin
+    if AItem.Checked then
+    begin
+      SetTheme(ttDark);
+    end
+    else
+    begin
+      SetTheme(ttLight);
+    end;
   end;
 end;
 
