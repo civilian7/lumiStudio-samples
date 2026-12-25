@@ -181,6 +181,7 @@ form RibbonWindow: TRibbonWindow {
                 Caption = "스타일"
                 Kind = rikGallery
                 KeyTip = "L"
+                CellWidth = 84
                 Choices = """
                   표준
                   제목 1
@@ -412,6 +413,7 @@ form RibbonWindow: TRibbonWindow {
     ]
     OnItemClick = RibbonItemClick
     OnGroupLauncherClick = RibbonGroupLauncherClick
+    OnDrawGalleryCell = RibbonDrawGalleryCell
     OnTabChange = RibbonTabChange
   }
   FontCombo: TComboBox {

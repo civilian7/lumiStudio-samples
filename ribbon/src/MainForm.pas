@@ -6,8 +6,8 @@ unit MainForm;
 interface
 
 uses
-  System.SysUtils, System.Classes, Vcl.Base.Forms, Vcl.Forms, Vcl.Ribbon, Vcl.Backstage, Vcl.Bar, Vcl.ComboBox, Vcl.ListBox,
-  Vcl.Memo, Vcl.Panel, Vcl.Labels, Vcl.Buttons, Vcl.StatusBar, Vcl.Themes;
+  System.SysUtils, System.Classes, System.Types, Vcl.Direct2D, Vcl.Base.Forms, Vcl.Forms, Vcl.Ribbon, Vcl.Backstage, Vcl.Bar, Vcl.ComboBox, Vcl.ListBox,
+  Vcl.Memo, Vcl.Panel, Vcl.Labels, Vcl.Buttons, Vcl.StatusBar, Vcl.Themes, Vcl.Ribbon.Theme;
 
 type
   TRibbonWindow = class(TFramelessForm)
@@ -30,6 +30,8 @@ type
     procedure RibbonItemClick(ASender: TObject; AItem: TRibbonItem);
     procedure RibbonGroupLauncherClick(ASender: TObject; AGroup: TRibbonGroup);
     procedure RibbonTabChange(Sender: TObject);
+    procedure RibbonDrawGalleryCell(ASender: TObject; AItem: TRibbonItem; AChoice: Integer; ACanvas: TD2DCanvas;
+      const ARect: TRect; var AHandled: Boolean);
     procedure FontComboChange(Sender: TObject);
     procedure BackstageItemClick(ASender: TObject; AItem: TBackstageItem);
     procedure NewBlankClick(Sender: TObject);
@@ -54,6 +56,35 @@ const
 procedure TRibbonWindow.WindowCreate(Sender: TObject);
 begin
   Log('시작');
+end;
+
+{ The style gallery shows each style's name written in that style, as Word does. }
+procedure TRibbonWindow.RibbonDrawGalleryCell(ASender: TObject; AItem: TRibbonItem; AChoice: Integer; ACanvas: TD2DCanvas;
+  const ARect: TRect; var AHandled: Boolean);
+begin
+  var StyleName := AItem.Choices[AChoice];
+  var FontName := Font.Name;
+  var FontSize := Font.Size;
+  var Bold := False;
+  var Italic := False;
+
+  if StyleName.StartsWith('제목') then
+  begin
+    FontSize := Font.Size + 5 - StrToIntDef(StyleName.Substring(3), 3);
+    Bold := StyleName = '제목 1';
+  end
+  else if (StyleName = '인용') or (StyleName = '강조') or (StyleName = '부제') then
+    Italic := True
+  else if StyleName = '굵게' then
+    Bold := True
+  else if StyleName = '코드' then
+    FontName := 'Consolas';
+
+  ACanvas.SetFont(FontName, FontSize, Bold, Italic);
+  var TextSize := ACanvas.MeasureText(StyleName);
+  ACanvas.DrawText(StyleName, ARect.Left + (ARect.Width - Round(TextSize.cx)) div 2,
+    ARect.Top + (ARect.Height - Round(TextSize.cy)) div 2, RibbonColor(rcItemText));
+  AHandled := True;
 end;
 
 procedure TRibbonWindow.Log(const AText: string);
