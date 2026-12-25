@@ -256,6 +256,20 @@ begin
   { each trade grows the last bar and the day's; its volume rises beside the bar and fades: above for a higher price, below for a lower }
   Chart.TickEffectMs := 1500;
   var Times := Data.Dates('dates');
+
+  { bars made to stand out, as an alert or a signal would: a mark over the highest of the last ninety that stays,
+    a ring around the lowest that blinks }
+  var Highest := High(Bars) - 89;
+  var Lowest := Highest;
+  for var I := Highest to High(Bars) do
+  begin
+    if Bars[I].High > Bars[Highest].High then
+      Highest := I;
+    if Bars[I].Low < Bars[Lowest].Low then
+      Lowest := I;
+  end;
+  Chart.HighlightBar(Times[Highest], sheMarker, $002B2BE0, False, 0, '고');
+  Chart.HighlightBar(Times[Lowest], sheRing, $00D06A1E, True);
   TTradeFeed.CreateFor(Chart, Bars[High(Bars)].Close, Times[High(Times)] + 5 / SecsPerDay);
 end;
 
