@@ -1,2 +1,5 @@
 * text=auto
 *.ico binary
+
+# 언어 통계: 보조 스크립트(tools)는 빼고 본다. 이 저장소의 본체는 파스칼이다.
+**/tools/** linguist-vendored
