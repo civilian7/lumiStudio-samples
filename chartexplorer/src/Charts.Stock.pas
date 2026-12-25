@@ -286,6 +286,14 @@ begin
   Chart.ShowLastChange := True;
   Chart.ShowBarTip := True;
 
+  { the highest and lowest prices of the day, given by the caller. A coin has none: thirty percent either way of the
+    last close of the day before stands in for them }
+  var Before := High(Bars);
+  while (Before > 0) and (Bars[Before].Time div 1000000 = Bars[High(Bars)].Time div 1000000) do
+    Dec(Before);
+  Chart.SetPriceLimits(Bars[Before].Close * 1.3, Bars[Before].Close * 0.7);
+  Chart.ShowLimitGauge := True;
+
   { each trade grows the last bar and the day's; its volume rises beside the bar and fades: above for a higher price, below for a lower }
   Chart.TickEffectMs := 1500;
   var Times := Data.Dates('dates');
