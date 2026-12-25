@@ -238,6 +238,32 @@ begin
   Chart.Changed;
 end;
 
+procedure DrawStockPosition(Chart: TStockChart; Data: TChartData);
+
+  function At(const ABar: TStockBar; APrice: Double): TStockPoint;
+  begin
+    Result := Default(TStockPoint);
+    Result.Time := ABar.Time;
+    Result.Price := APrice;
+  end;
+
+begin
+  { entry, target, stop: bought at the close of sixty days ago, to gain ten percent or lose five }
+  var Bars := BarsOf(Data);
+  Chart.Bars.SetData(Bars);
+  Chart.ShowLast(100);
+
+  var Bought := Bars[High(Bars) - 60];
+  var Closed := Bars[High(Bars) - 30];
+  Chart.Drawings.Add(dkLongPosition, [At(Bought, Bought.Close), At(Closed, Bought.Close * 1.1), At(Closed, Bought.Close * 0.95)]);
+
+  { sold first: the target is below }
+  var Sold := Bars[High(Bars) - 95];
+  Closed := Bars[High(Bars) - 70];
+  Chart.Drawings.Add(dkShortPosition, [At(Sold, Sold.Close), At(Closed, Sold.Close * 0.9), At(Closed, Sold.Close * 1.05)]);
+  Chart.Changed;
+end;
+
 procedure DrawStockProfile(Chart: TStockChart; Data: TChartData);
 begin
   { where the trading was: the volume of the bars in sight, gathered by price; and the highest and the lowest of them }
@@ -408,6 +434,7 @@ begin
   List.Add('주봉으로 묶기', 'DrawStockWeeks', 'bitcoin', DrawStockWeeks);
   List.Add('로그 축', 'DrawStockLog', 'bitcoin', DrawStockLog);
   List.Add('그리기 도구: 피보나치 되돌림, 추세선', 'DrawStockDrawings', 'bitcoin', DrawStockDrawings);
+  List.Add('그리기 도구: 매수·매도 포지션과 손익비', 'DrawStockPosition', 'bitcoin', DrawStockPosition);
   List.Add('매물대와 최고·최저', 'DrawStockProfile', 'bitcoin', DrawStockProfile);
   List.Add('매매 표시와 가격선', 'DrawStockMarks', 'bitcoin', DrawStockMarks);
   List.Add('자동 지지·저항선과 추세선', 'DrawStockLevels', 'bitcoin', DrawStockLevels);
