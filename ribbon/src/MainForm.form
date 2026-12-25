@@ -189,6 +189,24 @@ form RibbonWindow: TRibbonWindow {
                   인용
                   코드
                   강조
+                  부제
+                  굵게
+                  목록
+                  번호
+                  머리글
+                  바닥글
+                  각주
+                  캡션
+                  표 제목
+                  표 본문
+                  링크
+                  주석
+                  요약
+                  차례 1
+                  차례 2
+                  색인
+                  서명
+                  날짜
                   """
                 ChoiceIndex = 0
               }
