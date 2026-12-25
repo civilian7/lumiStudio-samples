@@ -6,6 +6,7 @@ form ExplorerForm: TExplorerForm {
   Caption = "차트 탐색기"
   StartPosition = spScreenCenter
   OnCreate = FormCreate
+  OnDestroy = FormDestroy
   CommandBar: TToolBar {
     Height = 40
     Align = alTop
@@ -83,6 +84,18 @@ form ExplorerForm: TExplorerForm {
         Hint = "자료 파일을 탐색기에서 보기"
         OnClick = ShowDataClick
       }
+      {
+        ItemType = tisSeparator
+      }
+      {
+        Name = "settings"
+        IconName = "code"
+        DisplayStyle = dsIconAndText
+        Caption = "속성"
+        AccessibleName = "차트의 속성 창 보이기, 숨기기"
+        Hint = "차트의 속성 창 보이기, 숨기기"
+        OnClick = SettingsClick
+      }
     ]
   }
   Status: TStatusBar {
@@ -110,6 +123,15 @@ form ExplorerForm: TExplorerForm {
   }
   TreeSplitter: TSplitter {
     Align = alLeft
+  }
+  Settings: TObjectInspector {
+    Width = 300
+    Align = alRight
+    ShowHeader = false
+    SplitterPos = 150
+  }
+  SettingsSplitter: TSplitter {
+    Align = alRight
   }
   Pages: TPageControl {
     Align = alClient

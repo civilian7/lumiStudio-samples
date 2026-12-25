@@ -13,9 +13,11 @@ uses
   Vcl.Forms,
   Vcl.TreeView,
   Vcl.Bar,
+  Vcl.Inspector,
+  Vcl.Splitter,
+  ChartSettings,
   Vcl.Dialogs,
   Vcl.Svg,
-  Vcl.Splitter,
   Vcl.StatusBar,
   Vcl.PageControl,
   Vcl.Memo,
@@ -34,6 +36,8 @@ type
   TExplorerForm = class(TForm)
   published
     CommandBar: TToolBar;
+    Settings: TObjectInspector;
+    SettingsSplitter: TSplitter;
     Status: TStatusBar;
     ChartTree: TTreeView;
     TreeSplitter: TSplitter;
@@ -49,6 +53,8 @@ type
     procedure AboutViewLinkClick(ASender: TObject; const AHref, AKind: string; ACtrl: Boolean);
     procedure StatusPanelClick(Sender: TObject; APanelIndex: Integer);
     procedure AboutViewDocumentLoaded(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
+    procedure SettingsClick(Sender: TObject);
     procedure PreviousClick(Sender: TObject);
     procedure NextClick(Sender: TObject);
     procedure SavePngClick(Sender: TObject);
@@ -65,11 +71,15 @@ type
     FDataFile: string;
     { the chart on show, and every chart's node in the tree }
     FEntry: TChartEntry;
+    { the rows of Settings: the properties of the chart on show }
+    FSettings: TChartSettings;
     FNodes: TArray<TTreeNode>;
     { the two other controls an entry may draw on, beside Chart; made anew for each stock chart }
     FPanes: TPanesView;
     FStock: TStockChart;
     procedure OpenDataFile(AInFolder: Boolean);
+    procedure ShowSettings;
+    procedure SettingChanged;
     procedure Step(ABy: Integer);
     procedure SavePicture(const AKind: string);
     procedure FillTree;
@@ -104,6 +114,8 @@ begin
     Halt(0);
   end;
 
+  FSettings := TChartSettings.Create(Settings);
+  FSettings.OnChanged := SettingChanged;
   FillTree;
 
   { --show=<procedure>: open with that chart, as in --show=DrawStockCandles }
@@ -185,6 +197,39 @@ begin
     OpenDataFile(False)
   else if AHref.StartsWith(SHOW_DATA_LINK) then
     OpenDataFile(True);
+end;
+
+procedure TExplorerForm.FormDestroy(Sender: TObject);
+begin
+  FSettings.Free;
+end;
+
+{ the rows are those of the control the chart is drawn on }
+procedure TExplorerForm.ShowSettings;
+begin
+  if Assigned(FEntry.DrawStock) then
+    FSettings.ShowStock(FStock)
+  else if Assigned(FEntry.DrawPanes) then
+    FSettings.ShowPanes(FPanes.Figures.ToArray)
+  else
+    FSettings.ShowChart(Chart);
+end;
+
+{ a row has changed a property: the chart is drawn again with it }
+procedure TExplorerForm.SettingChanged;
+begin
+  if Assigned(FEntry.DrawStock) then
+    FStock.Invalidate
+  else if Assigned(FEntry.DrawPanes) then
+    FPanes.Invalidate
+  else
+    Chart.Invalidate;
+end;
+
+procedure TExplorerForm.SettingsClick(Sender: TObject);
+begin
+  Settings.Visible := not Settings.Visible;
+  SettingsSplitter.Visible := Settings.Visible;
 end;
 
 { the chart before or after the one on show, picked in the tree as a click would }
@@ -324,6 +369,7 @@ begin
   FDataFile := TPath.Combine(FDataFolder, FileName);
   var Data := autofree TChartData.Create(FDataFile);
   DrawEntry(AEntry, Data);
+  ShowSettings;
   var Guide := GuideMarkdown(AEntry, Data, FileName);
   if FHasWeb then
     AboutView.Markdown := Guide
