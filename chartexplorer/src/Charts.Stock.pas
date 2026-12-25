@@ -252,6 +252,8 @@ begin
   Chart.Bars.SetData(Bars);
   Chart.ShowLast(90);
   Chart.ShowTodayBar := True;
+  Chart.ShowLastChange := True;
+  Chart.ShowBarTip := True;
 
   { each trade grows the last bar and the day's; its volume rises beside the bar and fades: above for a higher price, below for a lower }
   Chart.TickEffectMs := 1500;
