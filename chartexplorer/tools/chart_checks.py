@@ -183,7 +183,8 @@ def spokes(d):
     """한 점에서 뻗은 선들: 중심과 끝"""
     lines = [s for s in d.shapes if s.kind == 'line' and s.clipped]
     starts = [s.points[0] for s in lines]
-    center = max(set(starts), key=starts.count)
+    # the hand of a gauge starts alone at the centre: among equals, the longest line's start
+    center = max(set(starts), key=lambda p: (starts.count(p), max(math.dist(*s.points[:2]) for s in lines if s.points[0] == p)))
     return center, [s.points[1] for s in lines if s.points[0] == center]
 
 

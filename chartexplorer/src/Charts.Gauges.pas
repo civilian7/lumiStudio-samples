@@ -73,6 +73,18 @@ begin
   Chart.Figure.AddGaugeLinear(Latest(Data.Numbers('internet')), 0, 100, '인터넷 이용률(%)');
 end;
 
+procedure DrawRadialBar(Chart: TChart; Data: TChartData);
+begin
+  { a ring to a score, all against the same hundred }
+  Chart.Figure.AddRadialBar(Data.Grid('scores')[0], Data.Texts('axes'), 100);
+end;
+
+procedure DrawSparkline(Chart: TChart; Data: TChartData);
+begin
+  { no axes, no legend: only the run of the line, and a dot on the last value }
+  Chart.Figure.AddSparkline(Data.Numbers('rates'), '원/달러');
+end;
+
 procedure DrawBullet(Chart: TChart; Data: TChartData);
 begin
   { Korea's score against Japan's as the mark }
@@ -101,6 +113,8 @@ begin
   List.Add('진행 고리: 인터넷 이용률', 'DrawGaugeProgress', 'korea-history', DrawGaugeProgress);
   List.Add('원형 게이지: 기대수명', 'DrawGaugeCircular', 'korea-history', DrawGaugeCircular);
   List.Add('선형 게이지: 인터넷 이용률', 'DrawGaugeLinear', 'korea-history', DrawGaugeLinear);
+  List.Add('방사형 막대: 한국의 거버넌스 점수', 'DrawRadialBar', 'governance', DrawRadialBar);
+  List.Add('스파크라인: 원/달러 환율', 'DrawSparkline', 'usd-krw', DrawSparkline);
   List.Add('불릿: 한국과 일본의 정부 효율성', 'DrawBullet', 'governance', DrawBullet);
   List.Add('지표: 2024년 한국 인구', 'DrawIndicator', 'korea-history', DrawIndicator);
   List.Add('증감 지표: 2024년 1인당 GDP', 'DrawIndicatorDelta', 'korea-history', DrawIndicatorDelta);

@@ -111,6 +111,8 @@ form ExplorerForm: TExplorerForm {
   }
   TreeSplitter: TSplitter {
     Align = alLeft
+    Width = 1
+    HitExtent = 3
   }
   Body: TPanel {
     Align = alClient
@@ -147,6 +149,8 @@ form ExplorerForm: TExplorerForm {
     }
     SettingsSplitter: TSplitter {
       Align = alRight
+      Width = 1
+      HitExtent = 3
     }
     Pages: TPageControl {
       Align = alClient

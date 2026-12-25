@@ -112,6 +112,7 @@ icon('ColoredBar', bars([6, 10, 8, 12], [B, G, Y, R]))
 icon('GroupedBar', bars([7, 10], [B, G], 1.5, 2, 0.3), bars([5, 8], [B, G], 6.2, 2, 0.3), bars([9, 12], [B, G], 10.9, 2, 0.3))
 icon('StackedBar', bars([12, 9, 13, 10], Y), bars([8, 6, 9, 6], G), bars([4, 3, 5, 2.5], B))
 icon('BarH', bars_across([8, 12, 6, 10], B))
+icon('StackedBarPercent', bars([13, 13, 13, 13], Y), bars([9, 6, 10, 7], G), bars([4, 3, 6, 2.5], B))
 icon('StackedBarH', bars_across([13, 10, 12, 9], Y), bars_across([9, 6, 8, 5], G), bars_across([4, 3, 5, 2.5], B))
 icon('BarBackground', bars([13, 13, 13, 13], LIGHT), bars([6, 10, 8, 12], B))
 icon('PictorialBar', *[shape([(x, 14.5), (x + 2, 14.5 - h), (x + 4, 14.5)], f) for x, h, f in ((0.8, 7, B), (4.3, 12, G), (7.8, 9, B), (11.2, 11, G))])
@@ -192,6 +193,8 @@ icon('Darvas', rect(1.5, 8.5, 5.5, 4.5, 'none', G, 0.9), rect(8.5, 3, 6, 4.5, 'n
 icon('Gauge', arc(8, 10.5, 6, -90, 90, B, 2.0), line([(8, 10.5), (11.4, 6)], '#333A45', 1.3), dot(8, 10.5, 1.3, '#333A45'))
 icon('GaugeSegments', arc(8, 10.5, 6, -90, -30, G, 2.2), arc(8, 10.5, 6, -30, 30, Y, 2.2), arc(8, 10.5, 6, 30, 90, R, 2.2), line([(8, 10.5), (5, 6.4)], '#333A45', 1.3),
      dot(8, 10.5, 1.3, '#333A45'))
+icon('RadialBar', arc(8, 8, 6, 0, 270, LIGHT, 1.8), arc(8, 8, 6, 0, 230, B, 1.8), arc(8, 8, 3.4, 0, 270, LIGHT, 1.8), arc(8, 8, 3.4, 0, 140, G, 1.8))
+icon('Sparkline', line([(1.5, 10), (4, 7.5), (6.5, 9.5), (9, 5.5), (11.5, 7), (13.5, 4)], B, 1.3), dot(13.5, 4, 1.5, R))
 icon('GaugeProgress', dot(8, 8, 5.6, 'none', LIGHT, 2.2), arc(8, 8, 5.6, 0, 250, B, 2.2))
 icon('GaugeCircular', dot(8, 8, 6.2, 'none', B, 1.3), *[line([at(8, 8, 4.6, a), at(8, 8, 5.6, a)], A, 0.8) for a in range(0, 360, 45)], line([(8, 8), (11, 4.8)], R, 1.3),
      dot(8, 8, 1.2, '#333A45'))
@@ -216,6 +219,7 @@ icon('FastLine', line([(1.5 + i * 0.93, 8 + (4.8 if i % 2 else -4.8) * (0.45 + 0
 icon('LinesGL', *[path(f'M1.5 {n(11 + i)}C5 {n(2 + i * 1.6)} 10 {n(13 - i * 1.4)} 14.5 {n(4 + i * 1.3)}', f, 0.8) for i, f in enumerate((B, C, G, Y, R))])
 icon('Bump', path('M2 4C7 4 9 12 14 12', B), path('M2 8C7 8 9 4 14 4', R), path('M2 12C7 12 9 8 14 8', G), *[dot(x, y, 1.4, f) for x, y, f in ((2, 4, B), (14, 12, B), (2, 8, R), (14, 4, R), (2, 12, G), (14, 8, G))])
 icon('Area', shape(WAVE + [(14.5, 14.5), (1.5, 14.5)], '#5470C670'), line(WAVE, B))
+icon('StackedAreaPercent', rect(1.5, 2.5, 13, 12, '#F6E3A8'), shape(WAVE + [(14.5, 14.5), (1.5, 14.5)], '#9DB0E6'), shape(LOWER + [(14.5, 14.5), (1.5, 14.5)], B))
 icon('StackedArea', shape(WAVE + [(14.5, 14.5), (1.5, 14.5)], '#9DB0E6'), shape(LOWER + [(14.5, 14.5), (1.5, 14.5)], B))
 icon('AreaH', shape([(1.5, 1.5), (7, 1.5), (11, 4.5), (8, 8), (13.5, 11), (9, 14.5), (1.5, 14.5)], '#5470C670'), line([(7, 1.5), (11, 4.5), (8, 8), (13.5, 11), (9, 14.5)], B))
 UPPER = [(1.5, 8), (4.5, 3), (7.5, 6), (10.5, 1.8), (14.5, 4)]

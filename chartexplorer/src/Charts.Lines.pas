@@ -194,6 +194,15 @@ begin
   Chart.Figure.Layout.YAxis.TickFormat := '$#,##0';
 end;
 
+procedure DrawStackedAreaPercent(Chart: TChart; Data: TChartData);
+begin
+  { the whole is a hundred in every year: how the shares have moved }
+  Chart.Figure.AddAreaStackedPercent(Data.Numbers('years'), Data.Grid('amounts'), Data.Texts('kinds'));
+
+  Chart.Figure.Layout.XAxis.SetRange(1990, 2025);
+  Chart.Figure.Layout.XAxis.TickFormat := '0';
+end;
+
 procedure DrawStackedArea(Chart: TChart; Data: TChartData);
 begin
   var Kinds := Data.Texts('kinds');
@@ -287,6 +296,7 @@ begin
   List.Add('순위 변화: 세계 GDP 순위', 'DrawBump', 'gdp-ranking', DrawBump);
   List.Add('영역: 한국의 1인당 GDP', 'DrawArea', 'korea-history', DrawArea);
   List.Add('누적 영역: 한국의 발전 구성', 'DrawStackedArea', 'electricity-korea', DrawStackedArea);
+  List.Add('100% 누적 영역: 한국의 발전 비중', 'DrawStackedAreaPercent', 'electricity-korea', DrawStackedAreaPercent);
   List.Add('가로 영역: 나이별 여성 인구', 'DrawAreaH', 'korea-population', DrawAreaH);
   List.Add('범위 영역: 하루 최저와 최고 기온', 'DrawAreaRange', 'seoul-daily', DrawAreaRange);
   List.Add('구간별 색 영역: 1인당 GDP', 'DrawBandedArea', 'korea-history', DrawBandedArea);

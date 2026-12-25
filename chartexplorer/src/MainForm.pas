@@ -14,6 +14,8 @@ uses
   Vcl.TreeView,
   Vcl.Bar,
   Vcl.Inspector,
+  Vcl.Themes,
+  Vcl.TitleBarCtrls,
   Vcl.Panel,
   Vcl.Breadcrumb,
   Vcl.Splitter,
@@ -35,7 +37,7 @@ uses
 {$ENDREGION}
 
 type
-  TExplorerForm = class(TForm)
+  TExplorerForm = class(TFramelessForm)
   published
     CommandBar: TToolBar;
     Body: TPanel;
@@ -61,6 +63,7 @@ type
     procedure AboutViewDocumentLoaded(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure SettingsClick(Sender: TObject);
+    procedure ThemeClick(Sender: TObject);
     procedure PreviousClick(Sender: TObject);
     procedure NextClick(Sender: TObject);
     procedure SavePngClick(Sender: TObject);
@@ -79,6 +82,7 @@ type
     FEntry: TChartEntry;
     { the rows of Settings: the properties of the chart on show }
     FSettings: TChartSettings;
+    FThemeButton: TCaptionButtonItem;
     FNodes: TArray<TTreeNode>;
     { the two other controls an entry may draw on, beside Chart; made anew for each stock chart }
     FPanes: TPanesView;
@@ -86,6 +90,8 @@ type
     procedure OpenDataFile(AInFolder: Boolean);
     procedure ShowSettings;
     procedure ShowTrail;
+    procedure MatchTab;
+    procedure ShowThemeButton;
     procedure SettingChanged;
     procedure Step(ABy: Integer);
     procedure SavePicture(const AKind: string);
@@ -117,9 +123,19 @@ begin
   { --render=<folder>: every chart to a PNG and an SVG there, then quit (tools\verify_charts.py reads them) }
   if ParamStr(1).StartsWith(RENDER_OPTION) then
   begin
+    { the pictures have the sizes they had before the panes beside the chart came }
+    Settings.Visible := False;
+    SettingsSplitter.Visible := False;
+    Header.Visible := False;
+    Chart.Align := alNone;
     RenderAll(ParamStr(1).Substring(Length(RENDER_OPTION)));
     Halt(0);
   end;
+
+  { the caption bar's button turns the theme over: dark to light and back }
+  FThemeButton := CaptionButtons.Add('', 'moon');
+  FThemeButton.OnClick := ThemeClick;
+  ShowThemeButton;
 
   FSettings := TChartSettings.Create(Settings);
   FSettings.OnChanged := SettingChanged;
@@ -172,8 +188,43 @@ end;
 { The page's web view is a window of its own, laid over the form. It follows its control only when the control is
   drawn or resized, so on a tab that is no longer open it would stay where it was, over the other tab (reported to
   the library). Resizing it as its tab closes makes it look, and hide. }
+{ the button shows what a click gives: the sun in the dark, the moon in the light }
+procedure TExplorerForm.ShowThemeButton;
+begin
+  FThemeButton.IconName := if IsDarkTheme then 'sun' else 'moon';
+  FThemeButton.Hint := if IsDarkTheme then '밝은 테마로' else '어두운 테마로';
+end;
+
+procedure TExplorerForm.ThemeClick(Sender: TObject);
+begin
+  TThemeManager.Instance.SetByType(if IsDarkTheme then ttLight else ttDark);
+  ShowThemeButton;
+
+  { the chart is drawn anew, so that what its procedure coloured itself follows the theme too }
+  if FEntry <> nil then
+    ShowEntry(FEntry);
+end;
+
+{ the tab that is open is given the colour of what fills its page, so that the two read as one piece }
+procedure TExplorerForm.MatchTab;
+begin
+  { the tabs are set up before the form's own parts are made }
+  if (FPanes = nil) or (Chart.Figure = nil) then
+    Exit;
+
+  if Pages.ActivePage = AboutPage then
+    Pages.ActiveTabColor := Theme('bg')
+  else if (FStock <> nil) and FStock.Visible then
+    Pages.ActiveTabColor := FStock.Colors.Background
+  else if FPanes.Visible and (FPanes.Figures.Count > 0) then
+    Pages.ActiveTabColor := FPanes.Figures[0].Layout.PaperColor.ToColor
+  else
+    Pages.ActiveTabColor := Chart.Figure.Layout.PaperColor.ToColor;
+end;
+
 procedure TExplorerForm.PagesTabChange(ASender: TObject; ATabIndex: Integer);
 begin
+  MatchTab;
   if not FHasWeb then
     Exit;
 
@@ -236,6 +287,7 @@ end;
 { a row has changed a property: the chart is drawn again with it }
 procedure TExplorerForm.SettingChanged;
 begin
+  MatchTab;
   if Assigned(FEntry.DrawStock) then
     FStock.Invalidate
   else if Assigned(FEntry.DrawPanes) then
@@ -373,10 +425,10 @@ begin
 
   { room around the title, the legend and the labels }
   var Margin := Chart.Figure.Layout.OuterMargin;
-  Margin.Left := 16;
-  Margin.Top := 12;
-  Margin.Right := 24;
-  Margin.Bottom := 12;
+  Margin.Left := 24;
+  Margin.Top := 20;
+  Margin.Right := 32;
+  Margin.Bottom := 24;
   Chart.Figure.Layout.OuterMargin := Margin;
   Chart.Invalidate;
 end;
@@ -390,6 +442,7 @@ begin
   DrawEntry(AEntry, Data);
   ShowSettings;
   ShowTrail;
+  MatchTab;
   var Guide := GuideMarkdown(AEntry, Data, FileName);
   if FHasWeb then
     AboutView.Markdown := Guide
@@ -430,7 +483,7 @@ begin
       end
       else
       begin
-        Chart.SetBounds(0, 0, 880, 560);
+        Chart.SetBounds(0, 0, 876, 678);
         Chart.SaveToPng(Target + '.png');
         Chart.SaveToSvg(Target + '.svg');
       end;

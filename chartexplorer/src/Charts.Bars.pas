@@ -72,6 +72,15 @@ begin
   Chart.Figure.Layout.YAxis.Title := 'TWh';
 end;
 
+procedure DrawStackedBarPercent(Chart: TChart; Data: TChartData);
+begin
+  { every bar is as tall as the others: what is read is each kind's share }
+  var Countries := Data.Texts('countries');
+  Chart.Figure.AddBarStackedPercent(Positions(Length(Countries)), Data.Grid('amounts'), Data.Texts('kinds'));
+
+  NameAxis(Chart.Figure.Layout.XAxis, Countries);
+end;
+
 procedure DrawBarH(Chart: TChart; Data: TChartData);
 begin
   var Countries := Data.Texts('countries');
@@ -213,6 +222,7 @@ begin
   List.Add('막대마다 다른 색: 1인당 CO₂ 배출량', 'DrawColoredBar', 'co2', DrawColoredBar);
   List.Add('묶은 막대: 1960년과 2024년 기대수명', 'DrawGroupedBar', 'life-expectancy', DrawGroupedBar);
   List.Add('누적 막대: 나라별 발전 구성', 'DrawStackedBar', 'electricity-nations', DrawStackedBar);
+  List.Add('100% 누적 막대: 나라별 발전 비중', 'DrawStackedBarPercent', 'electricity-nations', DrawStackedBarPercent);
   List.Add('가로 막대: CO₂ 배출량', 'DrawBarH', 'co2', DrawBarH);
   List.Add('가로 누적 막대: 나라별 발전 구성', 'DrawStackedBarH', 'electricity-nations', DrawStackedBarH);
   List.Add('배경이 있는 막대: 한국의 거버넌스 점수', 'DrawBarBackground', 'governance', DrawBarBackground);
