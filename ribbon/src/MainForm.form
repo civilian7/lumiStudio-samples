@@ -1,0 +1,509 @@
+format 1
+
+form RibbonWindow: TRibbonWindow {
+  Caption = "리본 데모"
+  Width = 1100
+  Height = 680
+  OnCreate = WindowCreate
+
+  Ribbon: TRibbon {
+    Backstage = Backstage
+    QuickAccess = [
+      {
+        Caption = "저장"
+        IconName = "file-save"
+        ShortcutText = "Ctrl+S"
+      }
+      {
+        Caption = "실행 취소"
+        IconName = "edit-undo"
+        ShortcutText = "Ctrl+Z"
+      }
+      {
+        Caption = "다시 실행"
+        IconName = "edit-redo"
+        ShortcutText = "Ctrl+Y"
+      }
+    ]
+    Tabs = [
+      {
+        Caption = "홈"
+        KeyTip = "H"
+        Groups = [
+          {
+            Caption = "클립보드"
+            IconName = "edit-paste"
+            KeyTip = "ZC"
+            ShowLauncher = true
+            Items = [
+              {
+                Caption = "붙여넣기"
+                IconName = "edit-paste"
+                Kind = rikSplit
+                Size = risLarge
+                KeyTip = "V"
+                ShortcutText = "Ctrl+V"
+                Description = "클립보드의 내용을 문서에 넣습니다."
+                DropdownMenu = PasteMenu
+              }
+              {
+                Caption = "잘라내기"
+                IconName = "edit-cut"
+                KeyTip = "X"
+                ShortcutText = "Ctrl+X"
+                Description = "선택한 부분을 잘라 클립보드에 넣습니다."
+              }
+              {
+                Caption = "복사"
+                IconName = "edit-copy"
+                KeyTip = "C"
+                ShortcutText = "Ctrl+C"
+                Description = "선택한 부분을 클립보드에 복사합니다."
+              }
+              {
+                Caption = "서식 복사"
+                IconName = "format"
+                Kind = rikToggle
+                KeyTip = "P"
+                Description = "한 곳의 서식을 다른 곳에 입힙니다."
+              }
+            ]
+          }
+          {
+            Caption = "글꼴"
+            IconName = "font-color"
+            KeyTip = "ZF"
+            ShowLauncher = true
+            Items = [
+              {
+                Kind = rikControl
+                Control = FontCombo
+                ControlWidth = 130
+              }
+              {
+                Kind = rikControl
+                Control = SizeCombo
+                ControlWidth = 130
+              }
+              {
+                Caption = "글자 색"
+                IconName = "font-color"
+                Kind = rikDropdown
+                KeyTip = "F"
+                Choices = """
+                  자동
+                  빨강
+                  파랑
+                  초록
+                  """
+                ChoiceIndex = 0
+              }
+              {
+                Caption = "굵게"
+                IconName = "format-bold"
+                Kind = rikToggle
+                Size = risSmall
+                KeyTip = "1"
+                ShortcutText = "Ctrl+B"
+                Description = "글자를 굵게 합니다."
+              }
+              {
+                Caption = "기울임꼴"
+                IconName = "format-italic"
+                Kind = rikToggle
+                Size = risSmall
+                KeyTip = "2"
+                ShortcutText = "Ctrl+I"
+              }
+              {
+                Caption = "밑줄"
+                IconName = "format-underline"
+                Kind = rikToggle
+                Size = risSmall
+                KeyTip = "3"
+                ShortcutText = "Ctrl+U"
+              }
+            ]
+          }
+          {
+            Caption = "단락"
+            IconName = "paragraph"
+            KeyTip = "ZP"
+            Items = [
+              {
+                Caption = "왼쪽 맞춤"
+                IconName = "text-align-left"
+                Kind = rikToggle
+                Size = risSmall
+                Checked = true
+              }
+              {
+                Caption = "가운데 맞춤"
+                IconName = "text-align-center"
+                Kind = rikToggle
+                Size = risSmall
+              }
+              {
+                Caption = "오른쪽 맞춤"
+                IconName = "text-align-right"
+                Kind = rikToggle
+                Size = risSmall
+              }
+              {
+                Kind = rikSeparator
+              }
+              {
+                Caption = "글머리 기호"
+                IconName = "list-bullet"
+                KeyTip = "U"
+              }
+              {
+                Caption = "번호 매기기"
+                IconName = "list-ordered"
+                KeyTip = "N"
+              }
+              {
+                Caption = "들여쓰기"
+                IconName = "indent-increase"
+                Enabled = false
+              }
+            ]
+          }
+          {
+            Caption = "스타일"
+            IconName = "heading-1"
+            KeyTip = "ZS"
+            Items = [
+              {
+                Caption = "스타일"
+                Kind = rikGallery
+                KeyTip = "L"
+                Choices = """
+                  표준
+                  제목 1
+                  제목 2
+                  제목 3
+                  인용
+                  코드
+                  강조
+                  """
+                ChoiceIndex = 0
+              }
+            ]
+          }
+          {
+            Caption = "편집"
+            IconName = "search"
+            KeyTip = "ZE"
+            Items = [
+              {
+                Caption = "찾기"
+                IconName = "search"
+                Size = risLarge
+                KeyTip = "D"
+                ShortcutText = "Ctrl+F"
+                Description = "문서에서 글자를 찾습니다."
+              }
+              {
+                Caption = "바꾸기"
+                IconName = "replace"
+                KeyTip = "R"
+                ShortcutText = "Ctrl+H"
+              }
+              {
+                Caption = "모두 선택"
+                IconName = "select-all"
+                KeyTip = "A"
+                ShortcutText = "Ctrl+A"
+              }
+            ]
+          }
+        ]
+      }
+      {
+        Caption = "삽입"
+        KeyTip = "N"
+        Groups = [
+          {
+            Caption = "표"
+            IconName = "table"
+            Items = [
+              {
+                Caption = "표"
+                IconName = "table"
+                Size = risLarge
+                KeyTip = "T"
+                Description = "표를 넣습니다. 표를 넣으면 표 도구 탭이 나타납니다."
+              }
+            ]
+          }
+          {
+            Caption = "일러스트레이션"
+            IconName = "image"
+            Items = [
+              {
+                Caption = "그림"
+                IconName = "image"
+                Size = risLarge
+                KeyTip = "P"
+              }
+              {
+                Caption = "도형"
+                IconName = "rect"
+                Kind = rikDropdown
+                Size = risLarge
+                KeyTip = "S"
+                Choices = """
+                  사각형
+                  타원
+                  선
+                  """
+              }
+              {
+                Caption = "차트"
+                IconName = "chart"
+                Size = risLarge
+                KeyTip = "C"
+              }
+            ]
+          }
+          {
+            Caption = "링크"
+            IconName = "link"
+            Items = [
+              {
+                Caption = "링크"
+                IconName = "link"
+                Size = risLarge
+                KeyTip = "K"
+                ShortcutText = "Ctrl+K"
+              }
+              {
+                Caption = "책갈피"
+                IconName = "bookmark"
+                Size = risLarge
+                KeyTip = "B"
+              }
+            ]
+          }
+        ]
+      }
+      {
+        Caption = "보기"
+        KeyTip = "W"
+        Groups = [
+          {
+            Caption = "확대/축소"
+            IconName = "zoom-in"
+            Items = [
+              {
+                Caption = "확대"
+                IconName = "zoom-in"
+                Size = risLarge
+                KeyTip = "I"
+              }
+              {
+                Caption = "축소"
+                IconName = "zoom-out"
+                Size = risLarge
+                KeyTip = "O"
+              }
+              {
+                Caption = "100%"
+                IconName = "zoom-actual"
+                Size = risLarge
+                KeyTip = "J"
+              }
+            ]
+          }
+          {
+            Caption = "표시"
+            IconName = "view"
+            Items = [
+              {
+                Caption = "실행 기록"
+                IconName = "history"
+                Kind = rikToggle
+                Checked = true
+                KeyTip = "L"
+              }
+              {
+                Caption = "상태 표시줄"
+                IconName = "footer-toggle"
+                Kind = rikToggle
+                Checked = true
+                KeyTip = "S"
+              }
+            ]
+          }
+        ]
+      }
+      {
+        Caption = "디자인"
+        KeyTip = "JT"
+        ContextName = "표 도구"
+        Visible = false
+        Groups = [
+          {
+            Caption = "행과 열"
+            IconName = "table"
+            Items = [
+              {
+                Caption = "위에 삽입"
+                IconName = "table-row-above"
+                Size = risLarge
+              }
+              {
+                Caption = "아래에 삽입"
+                IconName = "table-row-below"
+                Size = risLarge
+              }
+              {
+                Caption = "행 삭제"
+                IconName = "table-row-delete"
+              }
+              {
+                Caption = "열 삭제"
+                IconName = "table-column-delete"
+              }
+            ]
+          }
+          {
+            Caption = "표"
+            IconName = "trash"
+            Items = [
+              {
+                Caption = "표 지우기"
+                IconName = "trash"
+                Size = risLarge
+                Description = "표를 지웁니다. 표 도구 탭이 사라집니다."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+    OnItemClick = RibbonItemClick
+    OnGroupLauncherClick = RibbonGroupLauncherClick
+    OnTabChange = RibbonTabChange
+  }
+  FontCombo: TComboBox {
+    Bounds = (0, 0, 130, 24)
+    Style = cbsDropDownList
+    Items = """
+      맑은 고딕
+      굴림
+      바탕
+      돋움
+      """
+    ItemIndex = 0
+    OnChange = FontComboChange
+  }
+  SizeCombo: TComboBox {
+    Bounds = (0, 0, 130, 24)
+    Style = cbsDropDownList
+    Items = """
+      9
+      10
+      11
+      12
+      14
+      16
+      20
+      24
+      """
+    ItemIndex = 1
+    OnChange = FontComboChange
+  }
+  StatusBar: TStatusBar {
+    Align = alBottom
+    Panels = [
+      {
+        Name = "message"
+        AutoWidth = true
+        Kind = spkMessage
+      }
+    ]
+  }
+  LogList: TListBox {
+    Align = alBottom
+    Height = 150
+  }
+  Editor: TMemo {
+    Align = alClient
+    ScrollBars = ssVertical
+    Lines = """
+      리본의 단추를 누르면 아래 실행 기록에 남습니다.
+      
+      삽입 탭의 표를 누르면 표 도구 탭이 나타납니다.
+      탭을 두 번 누르거나 Ctrl+F1 을 누르면 리본이 접힙니다.
+      """
+  }
+  Backstage: TBackstage {
+    Items = [
+      {
+        Caption = "정보"
+        IconName = "info"
+        Content = InfoPage
+      }
+      {
+        Caption = "새로 만들기"
+        IconName = "file-new"
+        Content = NewPage
+      }
+      {
+        Kind = bikSeparator
+      }
+      {
+        Caption = "저장"
+        IconName = "file-save"
+        Kind = bikAction
+      }
+      {
+        Caption = "끝내기"
+        IconName = "close"
+        Kind = bikAction
+      }
+    ]
+    OnItemClick = BackstageItemClick
+  }
+  InfoPage: TPanel {
+    Bounds = (0, 0, 400, 300)
+    InfoTitle: TLabel {
+      Bounds = (0, 0, 380, 30)
+      Caption = "정보"
+    }
+    InfoText: TLabel {
+      Bounds = (0, 40, 380, 22)
+      Caption = "리본과 백스테이지를 보여 주는 샘플입니다."
+    }
+  }
+  NewPage: TPanel {
+    Bounds = (0, 0, 400, 300)
+    NewTitle: TLabel {
+      Bounds = (0, 0, 380, 30)
+      Caption = "새로 만들기"
+    }
+    NewBlank: TButton {
+      Bounds = (0, 40, 160, 32)
+      Caption = "빈 문서"
+      OnClick = NewBlankClick
+    }
+  }
+  PasteMenu: TPopupMenu {
+    Items = [
+      {
+        Caption = "붙여넣기"
+        OnClick = PasteMenuClick
+      }
+      {
+        Caption = "텍스트만 붙여넣기"
+        OnClick = PasteMenuClick
+      }
+      {
+        Caption = "선택하여 붙여넣기..."
+        OnClick = PasteMenuClick
+      }
+    ]
+  }
+}
