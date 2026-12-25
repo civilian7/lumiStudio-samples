@@ -29,6 +29,7 @@ uses
   Vcl.MarkdownViewer,
   Vcl.Chart,
   Vcl.StockChart,
+  Charting.Trace,
   Charting.Figure,
   ChartData,
   ChartCatalog,
@@ -63,6 +64,7 @@ type
     procedure FormDestroy(Sender: TObject);
     procedure SettingsClick(Sender: TObject);
     procedure ThemeClick(Sender: TObject);
+    procedure ChartPartClick(ASender: TObject; APart: TChartPart; ATrace: TChartTrace; APoint: Integer);
     procedure PreviousClick(Sender: TObject);
     procedure NextClick(Sender: TObject);
     procedure SavePngClick(Sender: TObject);
@@ -133,6 +135,7 @@ begin
   { the caption bar's button turns the theme over: dark to light and back }
   FThemeButton := CaptionButtons.Add('', 'moon');
   FThemeButton.OnClick := ThemeClick;
+  Chart.OnPartClick := ChartPartClick;
   ShowThemeButton;
 
   FSettings := TChartSettings.Create(Settings);
@@ -229,6 +232,22 @@ begin
 end;
 
 { the rows are those of the control the chart is drawn on }
+{ a series was clicked in the chart (or its name in the legend): it stands out, and its rows open in the settings }
+procedure TExplorerForm.ChartPartClick(ASender: TObject; APart: TChartPart; ATrace: TChartTrace; APoint: Integer);
+begin
+  { an item of the legend stands for its series; the rest of the legend for the legend }
+  if ATrace <> nil then
+    APart := chpTrace;
+  if (APart = Chart.SelectedPart) and (ATrace = Chart.SelectedTrace) then
+    Exit;
+
+  if ATrace <> nil then
+    Chart.SelectedTrace := ATrace
+  else
+    Chart.SelectedPart := APart;
+  FSettings.ShowChart(Chart, ATrace, APart);
+end;
+
 procedure TExplorerForm.ShowSettings;
 begin
   if Assigned(FEntry.DrawStock) then

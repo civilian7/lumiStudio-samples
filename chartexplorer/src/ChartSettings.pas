@@ -20,6 +20,7 @@ uses
   Vcl.Inspector.Manual,
   Vcl.Chart,
   Vcl.StockChart,
+  Charting.Trace,
   Charting.Figure;
 {$ENDREGION}
 
@@ -39,6 +40,15 @@ type
     FByKey: TDictionary<string, TSettingRow>;
     FStock: TStockChart;
     FOnChanged: TProc;
+    { the series picked in the chart: its rows come first, and open }
+    FFocus: TChartTrace;
+    { the part picked in the chart: its settings come first, in a group of their own }
+    FFocusPart: TChartPart;
+    FFocusLayout: TObject;
+    FFocusGroup: TInspectorItem;
+    function IsOfFocus(const AName: string): Boolean;
+    procedure AddAxis(const APath: string; AFigure: TChartFigure; APart: TChartPart);
+    procedure AddTrace(const APath: string; AFigure: TChartFigure; AIndex: Integer);
     function RowSetValue(ASender: TObject; AItem: TInspectorItem; var AValue: TValue): Boolean;
     procedure RowEditorClass(ASender: TObject; AItem: TInspectorItem; var AClass: TInspectorEditorClass);
     { the rows of ATarget's properties under AOwner; ANames, when given, are the only ones wanted }
@@ -50,7 +60,8 @@ type
   public
     constructor Create(AInspector: TObjectInspector);
     destructor Destroy; override;
-    procedure ShowChart(AChart: TChart);
+    { what was picked in the chart comes first, and open: the series AFocus, or the part APart (title, legend, an axis...) }
+    procedure ShowChart(AChart: TChart; AFocus: TChartTrace = nil; APart: TChartPart = chpNone);
     procedure ShowStock(AChart: TStockChart);
     { the plots under one another: a figure to a plot }
     procedure ShowPanes(const AFigures: TArray<TChartFigure>);
@@ -66,8 +77,7 @@ uses
   Winapi.Windows,
   Vcl.DialogService,
   Charting.Types,
-  Charting.Color,
-  Charting.Trace;
+  Charting.Color;
 {$ENDREGION}
 
 const
@@ -169,6 +179,9 @@ begin
   begin
     if not IsWanted(Prop.Name) or not Prop.IsReadable then
       Continue;
+    { a setting of the picked part is shown once, in the group of that part }
+    if (ATarget = FFocusLayout) and (IsOfFocus(Prop.Name) <> (AOwner = FFocusGroup)) then
+      Continue;
 
     var Kind := Prop.PropertyType.TypeKind;
     if Kind = tkClass then
@@ -251,27 +264,59 @@ begin
   var Layout := AFigure.Layout;
   AddRows(FRows.AddCategory(APath + 'Layout', APath + 'Layout'), APath + 'Layout', Layout, nil, 0);
 
-  var Axes: TArray<TChartAxisSpec> := [Layout.XAxis, Layout.YAxis, Layout.XAxisTop, Layout.YAxisRight];
-  var Names: TArray<string> := ['XAxis', 'YAxis', 'XAxisTop', 'YAxisRight'];
-  for var I := 0 to High(Axes) do
-  begin
-    var Path := APath + 'Layout.' + Names[I];
-    var Group := FRows.AddCategory(Path, Path);
-    Group.Expanded := False;
-    AddRows(Group, Path, Axes[I], nil, 0);
-  end;
+  for var Part in [chpXAxis, chpYAxis, chpXAxisTop, chpYAxisRight] do
+    if Part <> FFocusPart then
+      AddAxis(APath, AFigure, Part);
 
   for var I := 0 to Min(AFigure.Data.Count, MOST_TRACES) - 1 do
-  begin
-    var Trace := AFigure.Data[I];
-    var Path := Format('%sData[%d]', [APath, I]);
-    var Caption := Path;
-    if Trace.Name <> '' then
-      Caption := Caption + ' ' + Trace.Name;
-    var Group := FRows.AddCategory(Path, Caption);
-    Group.Expanded := False;
-    AddRows(Group, Path, Trace, nil, 1);
+    if AFigure.Data[I] <> FFocus then
+      AddTrace(APath, AFigure, I);
+end;
+
+procedure TChartSettings.AddAxis(const APath: string; AFigure: TChartFigure; APart: TChartPart);
+begin
+  var Layout := AFigure.Layout;
+  var Axis := Layout.XAxis;
+  var Name := 'XAxis';
+  case APart of
+    chpYAxis: begin Axis := Layout.YAxis; Name := 'YAxis'; end;
+    chpXAxisTop: begin Axis := Layout.XAxisTop; Name := 'XAxisTop'; end;
+    chpYAxisRight: begin Axis := Layout.YAxisRight; Name := 'YAxisRight'; end;
   end;
+
+  var Path := APath + 'Layout.' + Name;
+  var Group := FRows.AddCategory(Path, Path);
+  Group.Expanded := APart = FFocusPart;
+  AddRows(Group, Path, Axis, nil, 0);
+end;
+
+function TChartSettings.IsOfFocus(const AName: string): Boolean;
+begin
+  var Prefixes: TArray<string> := [];
+  case FFocusPart of
+    chpTitle: Prefixes := ['Title'];
+    chpSubtitle: Prefixes := ['Subtitle'];
+    chpLegend: Prefixes := ['Legend', 'ShowLegend'];
+    chpPlot: Prefixes := ['Plot', 'Grid', 'Border', 'ShowBorder', 'SplitArea'];
+    chpPaper: Prefixes := ['Paper', 'AutoMargin', 'LabelColor', 'LabelFont'];
+  end;
+
+  Result := False;
+  for var Prefix in Prefixes do
+    if AName.StartsWith(Prefix, True) then
+      Exit(True);
+end;
+
+procedure TChartSettings.AddTrace(const APath: string; AFigure: TChartFigure; AIndex: Integer);
+begin
+  var Trace := AFigure.Data[AIndex];
+  var Path := Format('%sData[%d]', [APath, AIndex]);
+  var Caption := Path;
+  if Trace.Name <> '' then
+    Caption := Caption + ' ' + Trace.Name;
+  var Group := FRows.AddCategory(Path, Caption);
+  Group.Expanded := Trace = FFocus;
+  AddRows(Group, Path, Trace, nil, 1);
 end;
 
 procedure TChartSettings.Start;
@@ -287,12 +332,32 @@ begin
   FInspector.Source := Kept;
 end;
 
-procedure TChartSettings.ShowChart(AChart: TChart);
+procedure TChartSettings.ShowChart(AChart: TChart; AFocus: TChartTrace; APart: TChartPart);
+const
+  CAPTIONS: array[chpPaper..chpPlot] of string = ('Paper', 'Title', 'Subtitle', 'Legend', 'Plot');
 begin
+  FFocus := AFocus;
+  FFocusPart := APart;
+  FFocusLayout := nil;
+  FFocusGroup := nil;
   Start;
+  if APart in [chpXAxis, chpYAxis, chpXAxisTop, chpYAxisRight] then
+    AddAxis('', AChart.Figure, APart)
+  else if APart in [chpPaper..chpPlot] then
+  begin
+    FFocusLayout := AChart.Figure.Layout;
+    FFocusGroup := FRows.AddCategory(CAPTIONS[APart], CAPTIONS[APart]);
+    AddRows(FFocusGroup, 'Layout', FFocusLayout, nil, 0);
+  end;
+  if (AFocus <> nil) and (AChart.Figure.Data.IndexOf(AFocus) >= 0) then
+    AddTrace('', AChart.Figure, AChart.Figure.Data.IndexOf(AFocus));
   AddRows(FRows.AddCategory('Chart', 'Chart'), 'Chart', AChart, ['ThemeColors', 'Interactive', 'ShowTooltip'], 0);
   AddFigure('', AChart.Figure);
   Finish;
+  FFocus := nil;
+  FFocusPart := chpNone;
+  FFocusLayout := nil;
+  FFocusGroup := nil;
 end;
 
 procedure TChartSettings.ShowStock(AChart: TStockChart);

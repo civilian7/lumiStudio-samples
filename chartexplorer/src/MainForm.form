@@ -106,7 +106,9 @@ form ExplorerForm: TExplorerForm {
   ChartTree: TTreeView {
     Width = 320
     Align = alLeft
+    ShowHeader = true
     ShowSearch = true
+    ExpandGlyphGap = 6
     OnNodeSelected = ChartTreeNodeSelected
   }
   TreeSplitter: TSplitter {
