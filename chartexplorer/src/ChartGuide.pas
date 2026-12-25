@@ -17,7 +17,7 @@ const
   SHOW_DATA_LINK = 'https://chartexplorer.invalid/show-data';
 
 /// <summary>The page of AEntry. AData is its data file, AFileName that file's name.</summary>
-function GuideMarkdown(AEntry: TChartEntry; AData: TChartData; const AFileName: string): string;
+function GuideMarkdown(AEntry: TChartEntry; AData: TChartData; const AFileName: string; const AOwnWords: string = ''): string;
 
 implementation
 
@@ -220,7 +220,7 @@ begin
     Result := Result + (if I > 0 then ', ' else '') + '`' + Seen[I] + '`';
 end;
 
-function GuideMarkdown(AEntry: TChartEntry; AData: TChartData; const AFileName: string): string;
+function GuideMarkdown(AEntry: TChartEntry; AData: TChartData; const AFileName: string; const AOwnWords: string): string;
 begin
   var Page := autofree TStringList.Create;
   Page.Add('# ' + AEntry.Title);
@@ -260,9 +260,8 @@ begin
   end;
 
   var Calls := AddCalls(Source);
-  if Assigned(AEntry.DrawStock) then
-    Page.Add('주식 차트(`TStockChart`)는 날짜, 시가, 고가, 저가, 종가, 거래량 배열을 한 번에 받는다. 봉의 종류, 지표, ' +
-      '그리기 도구는 그 뒤에 속성과 메서드로 정한다.')
+  if AOwnWords <> '' then
+    Page.Add(AOwnWords)
   else if Assigned(AEntry.DrawPanes) then
     Page.Add('영역마다 그림(`TChartFigure`)이 하나씩 있다. `AddPane` 이 돌려준 그림에 배열을 넘기고, 가로축은 모든 영역이 함께 쓴다.')
   else if Calls <> '' then

@@ -28,7 +28,6 @@ uses
   Vcl.Edge,
   Vcl.MarkdownViewer,
   Vcl.Chart,
-  Vcl.StockChart,
   Charting.Trace,
   Charting.Figure,
   ChartData,
@@ -85,9 +84,9 @@ type
     FSettings: TChartSettings;
     FThemeButton: TCaptionButtonItem;
     FNodes: TArray<TTreeNode>;
-    { the two other controls an entry may draw on, beside Chart; made anew for each stock chart }
+    { the other control an entry may draw on, beside Chart; and the view an entry brings, made anew each time }
     FPanes: TPanesView;
-    FStock: TStockChart;
+    FView: TChartView;
     procedure OpenDataFile(AInFolder: Boolean);
     procedure ShowSettings;
     procedure ShowTrail;
@@ -142,7 +141,7 @@ begin
   FSettings.OnChanged := SettingChanged;
   FillTree;
 
-  { --show=<procedure>: open with that chart, as in --show=DrawStockCandles }
+  { --show=<procedure>: open with that chart, as in --show=DrawCandlestick }
   if ParamStr(1).StartsWith(SHOW_OPTION) then
     for var I := 0 to Entries.Count - 1 do
       if SameText(Entries[I].Routine, ParamStr(1).Substring(Length(SHOW_OPTION))) then
@@ -165,7 +164,6 @@ begin
     begin
       Parent := ChartTree.RootNodes.Add(Entries[I].Category);
       Parent.Tag := -1;
-      Parent.Expanded := I = 0;
     end;
 
     var Node := Parent.AddChild(Entries[I].Title);
@@ -176,6 +174,7 @@ begin
     Parent.Badge := IntToStr(Parent.Children.Count);
   end;
 
+  ChartTree.RootNodes[0].Expanded := True;
   Status.Panels.Find('count').Text := Format('차트 %d개', [Entries.Count]);
   ShowEntry(Entries[0]);
 end;
@@ -228,6 +227,7 @@ end;
 
 procedure TExplorerForm.FormDestroy(Sender: TObject);
 begin
+  FView.Free;
   FSettings.Free;
 end;
 
@@ -250,8 +250,8 @@ end;
 
 procedure TExplorerForm.ShowSettings;
 begin
-  if Assigned(FEntry.DrawStock) then
-    FSettings.ShowStock(FStock)
+  if FView <> nil then
+    FView.ShowSettings(FSettings)
   else if Assigned(FEntry.DrawPanes) then
     FSettings.ShowPanes(FPanes.Figures.ToArray)
   else
@@ -272,8 +272,8 @@ end;
 { a row has changed a property: the chart is drawn again with it }
 procedure TExplorerForm.SettingChanged;
 begin
-  if Assigned(FEntry.DrawStock) then
-    FStock.Invalidate
+  if FView <> nil then
+    FView.Invalidate
   else if Assigned(FEntry.DrawPanes) then
     FPanes.Invalidate
   else
@@ -322,8 +322,8 @@ begin
     Exit;
 
   var IsPng := AKind = 'png';
-  if Assigned(FEntry.DrawStock) then
-    if IsPng then FStock.SaveToPng(Dialog.FileName) else FStock.SaveToSvg(Dialog.FileName)
+  if FView <> nil then
+    if IsPng then FView.SaveToPng(Dialog.FileName) else FView.SaveToSvg(Dialog.FileName)
   else if Assigned(FEntry.DrawPanes) then
     if IsPng then FPanes.SaveToPng(Dialog.FileName) else FPanes.SaveToSvg(Dialog.FileName)
   else if IsPng then
@@ -344,8 +344,8 @@ end;
 
 procedure TExplorerForm.CopyClick(Sender: TObject);
 begin
-  if Assigned(FEntry.DrawStock) then
-    FStock.CopyToClipboard
+  if FView <> nil then
+    FView.CopyToClipboard
   else if Assigned(FEntry.Draw) then
     Chart.CopyToClipboard;
 end;
@@ -379,16 +379,10 @@ begin
   Chart.Visible := Assigned(AEntry.Draw);
   FPanes.Visible := Assigned(AEntry.DrawPanes);
   FPanes.Clear;
-  FreeAndNil(FStock);
-
-  if Assigned(AEntry.DrawStock) then
-  begin
-    FStock := TStockChart.Create(Self);
-    FStock.Parent := ChartPage;
-    FStock.Align := alClient;
-    AEntry.DrawStock(FStock, AData);
+  FreeAndNil(FView);
+  FView := AEntry.NewView(ChartPage, AData);
+  if FView <> nil then
     Exit;
-  end;
 
   if Assigned(AEntry.DrawPanes) then
   begin
@@ -426,7 +420,7 @@ begin
   DrawEntry(AEntry, Data);
   ShowSettings;
   ShowTrail;
-  var Guide := GuideMarkdown(AEntry, Data, FileName);
+  var Guide := GuideMarkdown(AEntry, Data, FileName, if FView <> nil then FView.DataWords else '');
   if FHasWeb then
     AboutView.Markdown := Guide
   else
@@ -454,10 +448,10 @@ begin
 
       var Data := autofree TChartData.Create(TPath.Combine(FDataFolder, Entries[I].DataFile + '.json'));
       DrawEntry(Entries[I], Data);
-      if Assigned(Entries[I].DrawStock) then
+      if FView <> nil then
       begin
-        FStock.SaveToPng(Target + '.png');
-        FStock.SaveToSvg(Target + '.svg');
+        FView.SaveToPng(Target + '.png');
+        FView.SaveToSvg(Target + '.svg');
       end
       else if Assigned(Entries[I].DrawPanes) then
       begin

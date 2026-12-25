@@ -19,7 +19,6 @@ uses
   Vcl.Inspector.Editors,
   Vcl.Inspector.Manual,
   Vcl.Chart,
-  Vcl.StockChart,
   Charting.Trace,
   Charting.Figure;
 {$ENDREGION}
@@ -38,7 +37,9 @@ type
     { the source of FInspector, which owns it }
     FRows: TManualInspectorSource;
     FByKey: TDictionary<string, TSettingRow>;
-    FStock: TStockChart;
+    { ShowObject's row of its own }
+    FExtraKey: string;
+    FOnExtra: TProc<string>;
     FOnChanged: TProc;
     { the series picked in the chart: its rows come first, and open }
     FFocus: TChartTrace;
@@ -62,7 +63,9 @@ type
     destructor Destroy; override;
     { what was picked in the chart comes first, and open: the series AFocus, or the part APart (title, legend, an axis...) }
     procedure ShowChart(AChart: TChart; AFocus: TChartTrace = nil; APart: TChartPart = chpNone);
-    procedure ShowStock(AChart: TStockChart);
+    { any object: the rows ANames, and one more that is not a property: its text goes to AOnExtra when it is changed }
+    procedure ShowObject(const ACaption: string; ATarget: TObject; const ANames: TArray<string>; const AExtra, AExtraText: string;
+      AOnExtra: TProc<string>);
     { the plots under one another: a figure to a plot }
     procedure ShowPanes(const AFigures: TArray<TChartFigure>);
     { after a row has changed its property: the chart is to be drawn again }
@@ -82,7 +85,6 @@ uses
 
 const
   COLOR_KEY = 'color:';
-  INDICATORS_KEY = 'stock:IndicatorList';
   { more traces than this are not listed: a chart of a year's days has 365 }
   MOST_TRACES = 12;
 
@@ -322,7 +324,8 @@ end;
 procedure TChartSettings.Start;
 begin
   FByKey.Clear;
-  FStock := nil;
+  FExtraKey := '';
+  FOnExtra := nil;
   FRows := TManualInspectorSource.Create;
 end;
 
@@ -360,18 +363,21 @@ begin
   FFocusGroup := nil;
 end;
 
-procedure TChartSettings.ShowStock(AChart: TStockChart);
+procedure TChartSettings.ShowObject(const ACaption: string; ATarget: TObject; const ANames: TArray<string>; const AExtra,
+  AExtraText: string; AOnExtra: TProc<string>);
 begin
   Start;
-  FStock := AChart;
-  var Group := FRows.AddCategory('StockChart', 'StockChart');
-  AddRows(Group, 'StockChart', AChart, ['Kind', 'Frame', 'FrameCount', 'LogScale', 'ShowVolume', 'BoxSize',
-    'PriceFormat', 'ShowCrosshair', 'ThemeColors', 'Interactive'], 0);
+  var Group := FRows.AddCategory(ACaption, ACaption);
+  AddRows(Group, ACaption, ATarget, ANames, 0);
+  if AExtra <> '' then
+  begin
+    FExtraKey := 'extra:' + AExtra;
+    FOnExtra := AOnExtra;
+    var Row := FRows.AddProperty(Group, FExtraKey, mpkString);
+    Row.Caption := AExtra;
+    FRows.SetValueOf(Row, AExtraText);
+  end;
 
-  { the indicators on one line, a semicolon between them }
-  var Row := FRows.AddProperty(Group, INDICATORS_KEY, mpkString);
-  Row.Caption := 'IndicatorList';
-  FRows.SetValueOf(Row, string.Join('; ', AChart.IndicatorList.ToStringArray));
   Finish;
 end;
 
@@ -389,13 +395,9 @@ begin
   if FRows.GetValueOf(AItem) = Text then
     Exit(False);
 
-  if (AItem.Name = INDICATORS_KEY) and (FStock <> nil) then
+  if (FExtraKey <> '') and (AItem.Name = FExtraKey) then
   begin
-    var Lines := autofree TStringList.Create;
-    for var Line in Text.Split([';']) do
-      if Line.Trim <> '' then
-        Lines.Add(Line.Trim);
-    FStock.IndicatorList.Assign(Lines);
+    FOnExtra(Text);
     if Assigned(FOnChanged) then
       FOnChanged();
     Exit(True);

@@ -512,8 +512,6 @@ def verify(job):
         given = (data.get('figure') or data.get('option'))
         title = (given.get('layout') or given).get('title')
         title = title['text'] if isinstance(title, dict) else title
-    if routine.startswith('DrawStock'):
-        title = None            # 주식 차트에는 제목이 없다
     problems, notes = check_look(drawing, title)
     level, count, error, caught = 'look', 0, 0, None
     try:
