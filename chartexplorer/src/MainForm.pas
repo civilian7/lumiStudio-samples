@@ -57,7 +57,6 @@ type
     AboutText: TMemo;
     procedure FormCreate(Sender: TObject);
     procedure ChartTreeNodeSelected(ANode: TTreeNode);
-    procedure PagesTabChange(ASender: TObject; ATabIndex: Integer);
     procedure AboutViewLinkClick(ASender: TObject; const AHref, AKind: string; ACtrl: Boolean);
     procedure StatusPanelClick(Sender: TObject; APanelIndex: Integer);
     procedure AboutViewDocumentLoaded(Sender: TObject);
@@ -90,7 +89,6 @@ type
     procedure OpenDataFile(AInFolder: Boolean);
     procedure ShowSettings;
     procedure ShowTrail;
-    procedure MatchTab;
     procedure ShowThemeButton;
     procedure SettingChanged;
     procedure Step(ABy: Integer);
@@ -205,38 +203,6 @@ begin
     ShowEntry(FEntry);
 end;
 
-{ the tab that is open is given the colour of what fills its page, so that the two read as one piece }
-procedure TExplorerForm.MatchTab;
-begin
-  { the tabs are set up before the form's own parts are made }
-  if (FPanes = nil) or (Chart.Figure = nil) then
-    Exit;
-
-  if Pages.ActivePage = AboutPage then
-    Pages.ActiveTabColor := Theme('bg')
-  else if (FStock <> nil) and FStock.Visible then
-    Pages.ActiveTabColor := FStock.Colors.Background
-  else if FPanes.Visible and (FPanes.Figures.Count > 0) then
-    Pages.ActiveTabColor := FPanes.Figures[0].Layout.PaperColor.ToColor
-  else
-    Pages.ActiveTabColor := Chart.Figure.Layout.PaperColor.ToColor;
-end;
-
-procedure TExplorerForm.PagesTabChange(ASender: TObject; ATabIndex: Integer);
-begin
-  MatchTab;
-  if not FHasWeb then
-    Exit;
-
-  if Pages.ActivePage = AboutPage then
-    AboutView.Align := alClient
-  else
-  begin
-    AboutView.Align := alNone;
-    AboutView.SetBounds(0, 0, 8, 8);
-  end;
-end;
-
 { the data file in the program Windows opens .json with, or its folder with the file picked }
 procedure TExplorerForm.OpenDataFile(AInFolder: Boolean);
 begin
@@ -287,7 +253,6 @@ end;
 { a row has changed a property: the chart is drawn again with it }
 procedure TExplorerForm.SettingChanged;
 begin
-  MatchTab;
   if Assigned(FEntry.DrawStock) then
     FStock.Invalidate
   else if Assigned(FEntry.DrawPanes) then
@@ -442,7 +407,6 @@ begin
   DrawEntry(AEntry, Data);
   ShowSettings;
   ShowTrail;
-  MatchTab;
   var Guide := GuideMarkdown(AEntry, Data, FileName);
   if FHasWeb then
     AboutView.Markdown := Guide

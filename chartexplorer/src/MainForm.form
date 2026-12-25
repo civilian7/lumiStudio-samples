@@ -156,7 +156,6 @@ form ExplorerForm: TExplorerForm {
       Align = alClient
       ActivePage = ChartPage
       ActiveTabIndex = 0
-      OnTabChange = PagesTabChange
       TabOptions = {
         Position = tpBottom
         ShowContextMenu = false
