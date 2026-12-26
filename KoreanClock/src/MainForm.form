@@ -1,0 +1,30 @@
+format 1
+
+form FormMain: TFormMain {
+  Width = 300
+  Height = 300
+  Caption = "한글 시계"
+  StartPosition = spScreenCenter
+  OnCreate = FormCreate
+  OnDestroy = FormDestroy
+  ClockMenu: TPopupMenu {
+    Items = [
+      {
+        Caption = "설정..."
+        OnClick = SettingsClick
+      }
+      {
+        Name = "StayOnTopItem"
+        Caption = "항상 위"
+        OnClick = StayOnTopClick
+      }
+      {
+        Caption = "-"
+      }
+      {
+        Caption = "닫기"
+        OnClick = CloseClick
+      }
+    ]
+  }
+}

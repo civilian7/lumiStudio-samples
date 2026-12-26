@@ -1,0 +1,13 @@
+program KoreanClock;
+
+{$APPTYPE GUI}
+
+uses
+  Vcl.Base.Forms,
+  MainForm;
+
+begin
+  Application.Initialize;
+  Application.CreateForm(TFormMain, FormMain);
+  Application.Run;
+end.
