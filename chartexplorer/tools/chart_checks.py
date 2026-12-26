@@ -126,12 +126,14 @@ def calendar(d, data, r):
 
 
 def image(d, data, r):
-    cells = marks(d, 'rect')
-    want = [tuple(int(row[i + k:i + k + 2], 16) for k in (0, 2, 4)) for row in data['rows'] for i in range(0, len(row), 6)]
-    wide = len(data['rows'][0]) // 6
-    r.linear([s.box[0] for s in cells], [i % wide for i in range(len(want))], '열')
-    r.linear([s.box[1] for s in cells], [i // wide for i in range(len(want))], '행')
-    r.near([rgb(s.color) for s in cells], want, '화소 색', 0.5)
+    want = np.array([[[int(row[i + k:i + k + 2], 16) for k in (0, 2, 4)] for i in range(0, len(row), 6)] for row in data['rows']])
+    box, pixels = d.images[0]
+    r.near(box, d.plot, '그림 자리')
+    # 그림은 자료의 한 칸을 정수 배의 화소로 옮긴 것이다
+    down, across = (max(1, pixels.shape[k] // want.shape[k]) for k in (0, 1))
+    big = want.repeat(down, 0).repeat(across, 1)
+    r.near(pixels.shape[:2], big.shape[:2], '그림 크기', 0.5)
+    r.near(pixels[..., :3].reshape(-1, 3).tolist(), big.reshape(-1, 3).tolist(), '화소 색', 0.5)
 
 
 def density(d, data, r):

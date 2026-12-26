@@ -611,7 +611,6 @@ write_figure('figure-echarts', METEO, 'option', {
     'series': [{'type': 'bar', 'name': '강수량', 'data': [num(np.mean([rain[(ys == y) & (ms == m)].sum() for y in span]), 0) for m in range(1, 13)]},
                {'type': 'line', 'name': '기온', 'yAxisIndex': 1, 'smooth': True, 'data': [num(mean[ms == m].mean(), 1) for m in range(1, 13)]}]})
 write_figure('million-points', ('차트 탐색기가 만든 견본', '', '실제 자료 아님'), 'note', '자료를 받지 않는다. 점 100만 개는 차트를 그리는 코드가 만든다.')
-write_figure('graph-gl', ('차트 라이브러리가 만든 견본', '', '실제 자료 아님'), 'note', '이 차트만 자료를 받지 않는다. 노드와 선은 라이브러리가 안에서 만든다.')
 
 # 태풍 경로를 얹을 동아시아 지도 — 나라 모양과 경로를 한 파일에
 asia = [s for s in json.loads((OUT / 'world-map.json').read_text(encoding='utf-8'))['map']['features']

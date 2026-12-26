@@ -10,10 +10,11 @@ bin/data 의 JSON 과 견준다. 라이브러리의 좌표 계산은 쓰지 않�
   모양 : 모든 차트 - 제목, 글자 겹침, 캔버스나 그림 영역을 벗어난 것, 비어 있는 그림
 --self-test 는 자료를 일부러 하나씩 틀리게 바꿔, 검사가 그것을 잡는지 본다.
 """
-import collections, datetime, json, math, os, pathlib, re, sys
+import base64, collections, datetime, io, json, math, os, pathlib, re, sys
 import xml.etree.ElementTree as ET
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
+from PIL import Image
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))   # -I 는 이 폴더를 빼 놓는다
 import chart_checks
@@ -69,7 +70,7 @@ def read_path(d):
 
 class Drawing:
     def __init__(self, file):
-        self.texts, self.shapes, self.legend = [], [], {}
+        self.texts, self.shapes, self.legend, self.images = [], [], {}, []      # images: (자리, 화소의 배열[행, 열, RGBA])
         root = ET.parse(file).getroot()
         self.width, self.height = float(root.get('width')), float(root.get('height'))
         clips = {}
@@ -105,6 +106,10 @@ class Drawing:
             size, a = float(node.get('font-size')), math.radians(angle)
             self.texts.append(Text(''.join(node.itertext()), float(node.get('x')) + BASELINE * size * math.sin(a),
                                    float(node.get('y')) - BASELINE * size * math.cos(a), size, node.get('text-anchor') or 'start', angle))
+            return
+        if tag == 'image':
+            data = next(v for k, v in node.attrib.items() if k.endswith('href')).split('base64,')[1]
+            self.images.append((self.box(node), np.array(Image.open(io.BytesIO(base64.b64decode(data))).convert('RGBA'))))
             return
         fill = node.get('fill')
         filled = fill not in (None, 'none')
