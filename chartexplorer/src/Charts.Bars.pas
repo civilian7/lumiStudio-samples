@@ -17,7 +17,6 @@ uses
   ChartData,
   ChartCatalog;
 {$ENDREGION}
-
 const
   MONTH_NAMES: TArray<string> = ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'];
 
@@ -147,53 +146,6 @@ begin
   Chart.Figure.Layout.YAxis.LabelFormat := '{value}°C';
 end;
 
-procedure DrawDumbbell(Chart: TChart; Data: TChartData);
-begin
-  var Countries := Data.Texts('countries');
-  Chart.Figure.AddDumbbell(Positions(Length(Countries)), Data.Numbers('before'), Data.Numbers('after'), '1960년 → 2024년');
-
-  NameAxis(Chart.Figure.Layout.XAxis, Countries);
-  Chart.Figure.Layout.YAxis.LabelFormat := '{value}세';
-end;
-
-procedure DrawLollipop(Chart: TChart; Data: TChartData);
-begin
-  var Countries := Data.Texts('countries');
-  Chart.Figure.AddLollipop(Positions(Length(Countries)), Data.Numbers('perCapita'), '1인당 CO₂ 배출량');
-
-  NameAxis(Chart.Figure.Layout.XAxis, Countries);
-  Chart.Figure.Layout.YAxis.LabelFormat := '{value}톤';
-end;
-
-procedure DrawEqualizer(Chart: TChart; Data: TChartData);
-begin
-  { the last year of the thirty }
-  var Rain := Data.Grid('monthlyRain');
-  Chart.Figure.AddEqualizer(Positions(12), Rain[High(Rain)], '2025년 강수량');
-
-  NameAxis(Chart.Figure.Layout.XAxis, MONTH_NAMES);
-  Chart.Figure.Layout.YAxis.LabelFormat := '{value}mm';
-end;
-
-procedure DrawWing(Chart: TChart; Data: TChartData);
-begin
-  var Ages := Data.Texts('ages');
-  Chart.Figure.AddWing(Positions(Length(Ages)), Data.Numbers('male'), Data.Numbers('female'), '왼쪽 남성, 오른쪽 여성');
-
-  NameAxis(Chart.Figure.Layout.YAxis, Ages);
-end;
-
-procedure DrawWaterfall(Chart: TChart; Data: TChartData);
-begin
-  { what adds to the GDP, and the imports that take from it }
-  var Items := Data.Texts('items');
-  Chart.Figure.AddWaterfall(Positions(Length(Items)), Data.Numbers('amounts'));
-
-  NameAxis(Chart.Figure.Layout.XAxis, Items);
-  Chart.Figure.Layout.YAxis.TickFormat := '#,##0';
-  Chart.Figure.Layout.YAxis.Title := '조 원';
-end;
-
 procedure DrawPareto(Chart: TChart; Data: TChartData);
 begin
   { sorts the bars itself and adds the running share on the right axis }
@@ -201,18 +153,6 @@ begin
 
   Chart.Figure.Layout.YAxis.TickFormat := '#,##0';
   Chart.Figure.Layout.YAxisRight.LabelFormat := '{value}%';
-end;
-
-procedure DrawGantt(Chart: TChart; Data: TChartData);
-begin
-  var Kings := Data.Texts('names');
-  Chart.Figure.AddGantt(Data.Numbers('starts'), Data.Numbers('ends'), Positions(Length(Kings)), '재위 기간');
-
-  Chart.Figure.Layout.XAxis.SetRange(1390, 1912);
-  Chart.Figure.Layout.XAxis.TickFormat := '0';
-  NameAxis(Chart.Figure.Layout.YAxis, Kings);
-  Chart.Figure.Layout.YAxis.SetRange(-0.7, High(Kings) + 0.7);
-  Chart.Figure.Layout.YAxis.Inverse := True;
 end;
 
 procedure RegisterCharts;
@@ -228,13 +168,7 @@ begin
   List.Add('배경이 있는 막대: 한국의 거버넌스 점수', 'DrawBarBackground', 'governance', DrawBarBackground);
   List.Add('그림 막대: 2026 월드컵에 남은 나라', 'DrawPictorialBar', 'world-cup-2026', DrawPictorialBar);
   List.Add('범위 막대: 달마다 하루 중 기온 폭', 'DrawBarRange', 'seoul-hourly', DrawBarRange);
-  List.Add('덤벨: 기대수명의 변화', 'DrawDumbbell', 'life-expectancy', DrawDumbbell);
-  List.Add('막대사탕: 1인당 CO₂ 배출량', 'DrawLollipop', 'co2', DrawLollipop);
-  List.Add('이퀄라이저: 서울의 월 강수량', 'DrawEqualizer', 'seoul-climate', DrawEqualizer);
-  List.Add('날개 막대: 한국의 인구 피라미드', 'DrawWing', 'korea-population', DrawWing);
-  List.Add('폭포: 한국 GDP 의 구성', 'DrawWaterfall', 'korea-gdp', DrawWaterfall);
   List.Add('파레토: CO₂ 배출량 상위 12개국', 'DrawPareto', 'co2', DrawPareto);
-  List.Add('간트: 조선 왕의 재위 기간', 'DrawGantt', 'joseon-kings', DrawGantt);
 end;
 
 initialization

@@ -4,12 +4,15 @@
 
 폴더에 없는 원본만 받고, 있으면 그대로 쓴다. numpy 와 Pillow 가 필요하다.
 """
-import concurrent.futures, csv, datetime, io, json, math, pathlib, re, sys, urllib.parse, urllib.request
+import concurrent.futures, csv, datetime, io, json, math, os, pathlib, re, sys, urllib.parse, urllib.request
 import numpy as np
 from PIL import Image
 
 RAW = pathlib.Path(sys.argv[1])
-OUT = pathlib.Path(__file__).resolve().parent.parent / 'bin' / 'data'
+HOME = pathlib.Path(os.environ.get('CHART_EXPLORER') or pathlib.Path(__file__).resolve().parent.parent)   # 이 탐색기를 바탕으로 만든 다른 탐색기의 폴더
+OUT = HOME / 'bin' / 'data'
+# 그 탐색기의 차트가 쓰는 자료만 쓴다
+USED = {name for unit in (HOME / 'src').glob('Charts.*.pas') for name in re.findall(r"\.Add\('[^']*', '\w+', '([\w-]+)'", unit.read_text(encoding='utf-8-sig'))}
 RAW.mkdir(parents=True, exist_ok=True)
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -171,7 +174,8 @@ def save(name, source, url, licence, **fields):
         else:
             text = json.dumps(value, ensure_ascii=False)
         lines.append(f'  {json.dumps(key)}: {text}')
-    (OUT / f'{name}.json').write_text('{\n' + ',\n'.join(lines) + '\n}\n', encoding='utf-8', newline='\n')
+    if name in USED:
+        (OUT / f'{name}.json').write_text('{\n' + ',\n'.join(lines) + '\n}\n', encoding='utf-8', newline='\n')
 
 
 WB = ('세계은행 World Development Indicators', 'https://data.worldbank.org', 'CC BY 4.0')
@@ -583,7 +587,8 @@ def write_figure(name, origin, key, figure):
     body = {'source': dict(zip(('name', 'url', 'license'), origin)), key: figure}
     text = json.dumps(body, ensure_ascii=False, indent=2)
     text = re.sub(r'\[\s+([^\[\]{}]*?)\s+\]', lambda m: '[' + re.sub(r'\s*\n\s*', ' ', m.group(1)) + ']', text)   # 숫자 목록은 한 줄로
-    (OUT / f'{name}.json').write_text(text + '\n', encoding='utf-8', newline='\n')
+    if name in USED:
+        (OUT / f'{name}.json').write_text(text + '\n', encoding='utf-8', newline='\n')
 
 
 people = nums([at('SP.POP.TOTL', 'KOR', y) / 1e6 for y in years], 1)

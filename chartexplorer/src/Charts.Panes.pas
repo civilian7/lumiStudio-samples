@@ -16,7 +16,6 @@ uses
   ChartCatalog,
   PanesView;
 {$ENDREGION}
-
 procedure DrawPricePanes(View: TPanesView; Data: TChartData);
 begin
   { the prices have three parts of the height, the volume one }

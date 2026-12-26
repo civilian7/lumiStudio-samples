@@ -19,9 +19,6 @@
 		{ "file": "src/Charts.Finance.pas", "name": "SOURCE_FINANCE" },
 		{ "file": "src/Charts.Panes.pas", "name": "SOURCE_PANES" },
 		{ "file": "src/Charts.Parts.pas", "name": "SOURCE_PARTS" },
-		{ "file": "src/Charts.Fields.pas", "name": "SOURCE_FIELDS" },
-		{ "file": "src/Charts.Gauges.pas", "name": "SOURCE_GAUGES" },
-		{ "file": "src/Charts.Space.pas", "name": "SOURCE_SPACE" },
 		{ "file": "src/Charts.Options.pas", "name": "SOURCE_OPTIONS" },
 		{ "file": "src/Descriptions.md", "name": "DESCRIPTIONS" }
 	]

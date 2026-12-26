@@ -1,6 +1,6 @@
 program ChartExplorer;
 
-{ Every kind of chart the platform's chart library draws, in a tree: the chart on one tab; on the other what it is, how its
+{ What the platform's charts draw, in a tree: the chart on one tab; on the other what it is, how its
   data reaches it and the code that draws it. }
 
 {$APPTYPE GUI}
@@ -14,9 +14,6 @@ uses
   Charts.Finance,
   Charts.Panes,
   Charts.Parts,
-  Charts.Fields,
-  Charts.Gauges,
-  Charts.Space,
   Charts.Options,
   MainForm;
 {$ENDREGION}

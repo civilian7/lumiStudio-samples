@@ -18,7 +18,6 @@ uses
   ChartData,
   ChartCatalog;
 {$ENDREGION}
-
 procedure DrawLogAxis(Chart: TChart; Data: TChartData);
 begin
   Chart.Figure.AddScatter(Data.Numbers('years'), Data.Numbers('gdpPerCapita'), '1인당 GDP');
@@ -396,18 +395,6 @@ begin
   Chart.Figure.Layout.XAxis.TickFormat := '0';
 end;
 
-procedure DrawEChartsJson(Chart: TChart; Data: TChartData);
-begin
-  { the same property takes an ECharts option }
-  Chart.FigureJson.Text := Data.Json('option');
-end;
-
-procedure DrawGraphGL(Chart: TChart; Data: TChartData);
-begin
-  { makes its own network: a show of how much it can draw, with no data to give }
-  Chart.Figure.AddGraphGL;
-end;
-
 procedure RegisterCharts;
 begin
   var List := Category('축·표시·조작', 'SOURCE_OPTIONS');
@@ -433,8 +420,6 @@ begin
   List.Add('점 찍기: 태풍 경로 이어 그리기', 'DrawPen', 'typhoon-track', DrawPen);
   List.Add('CSS 로 꾸미기: 한국의 인구', 'DrawCss', 'figure-css', DrawCss);
   List.Add('Plotly 형식 JSON: 기대수명', 'DrawPlotlyJson', 'figure-plotly', DrawPlotlyJson);
-  List.Add('ECharts 형식 JSON: 기온과 강수량', 'DrawEChartsJson', 'figure-echarts', DrawEChartsJson);
-  List.Add('대용량 네트워크(내부 생성 자료)', 'DrawGraphGL', 'graph-gl', DrawGraphGL);
 end;
 
 initialization

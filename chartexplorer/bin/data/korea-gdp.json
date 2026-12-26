@@ -1,8 +1,0 @@
-{
-  "source": {"name": "세계은행 World Development Indicators", "url": "https://data.worldbank.org", "license": "CC BY 4.0"},
-  "year": 2024,
-  "note": "지출 측면, 단위 조 원",
-  "items": ["민간소비", "정부소비", "투자", "수출", "수입"],
-  "amounts": [1245.2, 447.5, 765.2, 1144.1, -1037.8],
-  "gdp": 2564.2
-}

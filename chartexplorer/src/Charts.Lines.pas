@@ -16,7 +16,6 @@ uses
   ChartData,
   ChartCatalog;
 {$ENDREGION}
-
 const
   MONTH_NAMES: TArray<string> = ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'];
 
@@ -148,40 +147,6 @@ begin
   Chart.Figure.Layout.YAxis.LabelFormat := '{value}°C';
 end;
 
-procedure DrawLinesGL(Chart: TChart; Data: TChartData);
-begin
-  { 365 lines in one trace: a NaN lifts the pen between days }
-  var Days := Data.Grid('days');
-  var X: TNumbers;
-  var Y: TNumbers;
-  SetLength(X, Length(Days) * 25);
-  SetLength(Y, Length(X));
-  for var I := 0 to High(Days) do
-    for var J := 0 to 24 do
-    begin
-      X[I * 25 + J] := if J < 24 then J else NaN;
-      Y[I * 25 + J] := if J < 24 then Days[I][J] else NaN;
-    end;
-  Chart.Figure.AddLinesGL(X, Y, '하루의 기온');
-
-  Chart.Figure.Layout.XAxis.SetRange(0, 23);
-  Chart.Figure.Layout.XAxis.LabelFormat := '{value}시';
-  Chart.Figure.Layout.YAxis.LabelFormat := '{value}°C';
-end;
-
-procedure DrawBump(Chart: TChart; Data: TChartData);
-begin
-  var Countries := Data.Texts('countries');
-  var Ranks := Data.Grid('ranks');
-  for var I := 0 to High(Countries) do
-    Paint(Chart.Figure.AddBump(Data.Numbers('years'), Ranks[I], Countries[I]), I);
-
-  Chart.Figure.Layout.XAxis.SetRange(1989, 2026);
-  Chart.Figure.Layout.XAxis.TickFormat := '0';
-  Chart.Figure.Layout.YAxis.SetRange(0, 17);
-  Chart.Figure.Layout.YAxis.LabelFormat := '{value}위';
-end;
-
 procedure DrawArea(Chart: TChart; Data: TChartData);
 begin
   var Trace := Chart.Figure.AddArea(Data.Numbers('years'), Data.Numbers('gdpPerCapita'), '1인당 GDP');
@@ -275,9 +240,10 @@ begin
   Chart.Figure.Layout.YAxis.TickFormat := '$#,##0';
 end;
 
-procedure DrawThemeRiver(Chart: TChart; Data: TChartData);
+procedure DrawSparkline(Chart: TChart; Data: TChartData);
 begin
-  Chart.Figure.AddThemeRiver(Data.Numbers('years'), Data.Grid('amounts'), Data.Texts('kinds'));
+  { no axes, no legend: only the run of the line, and a dot on the last value }
+  Chart.Figure.AddSparkline(Data.Numbers('rates'), '원/달러');
 end;
 
 procedure RegisterCharts;
@@ -292,15 +258,13 @@ begin
   List.Add('값에 따라 색이 바뀌는 선: 일최고 기온', 'DrawColoredLine', 'seoul-daily', DrawColoredLine);
   List.Add('선 끝 이름표: 발전원별 발전량', 'DrawEndLabels', 'electricity-korea', DrawEndLabels);
   List.Add('빠른 선: 8,760시간의 기온', 'DrawFastLine', 'seoul-hourly', DrawFastLine);
-  List.Add('선 다발: 365일의 하루 기온', 'DrawLinesGL', 'seoul-hourly', DrawLinesGL);
-  List.Add('순위 변화: 세계 GDP 순위', 'DrawBump', 'gdp-ranking', DrawBump);
   List.Add('영역: 한국의 1인당 GDP', 'DrawArea', 'korea-history', DrawArea);
   List.Add('누적 영역: 한국의 발전 구성', 'DrawStackedArea', 'electricity-korea', DrawStackedArea);
   List.Add('100% 누적 영역: 한국의 발전 비중', 'DrawStackedAreaPercent', 'electricity-korea', DrawStackedAreaPercent);
   List.Add('가로 영역: 나이별 여성 인구', 'DrawAreaH', 'korea-population', DrawAreaH);
   List.Add('범위 영역: 하루 최저와 최고 기온', 'DrawAreaRange', 'seoul-daily', DrawAreaRange);
   List.Add('구간별 색 영역: 1인당 GDP', 'DrawBandedArea', 'korea-history', DrawBandedArea);
-  List.Add('흐름 그래프: 한국의 발전 구성', 'DrawThemeRiver', 'electricity-korea', DrawThemeRiver);
+  List.Add('스파크라인: 원/달러 환율', 'DrawSparkline', 'usd-krw', DrawSparkline);
 end;
 
 initialization

@@ -10,7 +10,7 @@ bin/data 의 JSON 과 견준다. 라이브러리의 좌표 계산은 쓰지 않�
   모양 : 모든 차트 - 제목, 글자 겹침, 캔버스나 그림 영역을 벗어난 것, 비어 있는 그림
 --self-test 는 자료를 일부러 하나씩 틀리게 바꿔, 검사가 그것을 잡는지 본다.
 """
-import collections, datetime, json, math, pathlib, re, sys
+import collections, datetime, json, math, os, pathlib, re, sys
 import xml.etree.ElementTree as ET
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
@@ -18,7 +18,8 @@ import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))   # -I 는 이 폴더를 빼 놓는다
 import chart_checks
 
-DATA = pathlib.Path(__file__).resolve().parent.parent / 'bin' / 'data'
+HOME = pathlib.Path(os.environ.get('CHART_EXPLORER') or pathlib.Path(__file__).resolve().parent.parent)   # 이 탐색기를 바탕으로 만든 다른 탐색기의 폴더
+DATA = HOME / 'bin' / 'data'
 TOLERANCE = 1.5            # 픽셀
 BASELINE = 1.09            # 글자의 윗변에서 밑줄까지, 글자 크기의 배수
 TOO_BIG = 12_000_000       # 이보다 큰 SVG(수십만 도형)는 읽지 않는다
@@ -483,7 +484,7 @@ def check_look(drawing, title):
 def catalog():
     """차트 목록은 소스의 List.Add 줄에서 읽는다"""
     found = {}
-    for unit in (pathlib.Path(__file__).resolve().parent.parent / 'src').glob('Charts.*.pas'):
+    for unit in (HOME / 'src').glob('Charts.*.pas'):
         for title, routine, data in re.findall(r"\.Add\('([^']*)', '(\w+)', '([\w-]+)'", unit.read_text(encoding='utf-8-sig')):
             found[routine] = (title, data)
     return found
