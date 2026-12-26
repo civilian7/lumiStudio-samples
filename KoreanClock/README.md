@@ -4,6 +4,8 @@
 
 ![검은 바탕에 "두 시 삼십오 분"만 연노랑으로 빛나는 시계](docs/clock.png)
 
+[lumistudio.dev](https://lumistudio.dev/samples/koreanclock/)에서 내려받아 압축을 풀고 `KoreanClock.exe`를 실행하면 됩니다.
+
 ## 쓰는 법
 
 - 시계 아무 곳이나 끌면 창이 움직입니다.

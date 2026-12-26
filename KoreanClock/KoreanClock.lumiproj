@@ -1,7 +1,8 @@
 {
 	"main": "src/KoreanClock.fpr",
 	"title": "한글 시계",
-	"versionInfo": { "version": "1.0.0" },
+	"icon": "src/KoreanClock.ico",
+	"versionInfo": { "version": "1.0.1" },
 	"configurations": {
 		"Debug": { "defines": ["DEBUG"], "optimization": 0, "optimize": false, "debugInfo": true, "assertions": true, "runtimePackages": false },
 		"Release": { "defines": ["RELEASE"], "optimization": 2, "optimize": true, "debugInfo": false, "stripSymbols": true, "assertions": false, "runtimePackages": false }
